@@ -1,0 +1,169 @@
+@file:OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
+
+package com.vermaakv.privacyguardian.ui
+
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Apps
+import androidx.compose.material.icons.filled.Build
+import androidx.compose.material.icons.filled.Description
+import androidx.compose.material.icons.filled.Home
+import androidx.compose.material.icons.filled.MoreHoriz
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.lifecycle.viewmodel.compose.viewModel
+import com.vermaakv.privacyguardian.data.Settings
+import com.vermaakv.privacyguardian.work.GuardWorker
+
+/** Root of the screens: language, theme, the page stack and the bottom bar. */
+@Composable
+fun GuardApp(settings: Settings, speaker: Speaker?, askNotifications: () -> Unit) {
+    val ctx = LocalContext.current
+    var language by remember { mutableStateOf(settings.language) }
+    var simple by remember { mutableStateOf(settings.simpleMode) }
+    var onboarded by remember { mutableStateOf(settings.onboarded) }
+    val hindi = Lang.isHindi(ctx, language)
+    CompositionLocalProvider(LocalHindi provides hindi) {
+        GuardTheme(simpleMode = simple) {
+            if (!onboarded) {
+                OnboardingScreen {
+                    settings.onboarded = true
+                    onboarded = true
+                    askNotifications()
+                }
+            } else {
+                MainShell(settings, speaker, language, { language = it; settings.language = it }, simple) {
+                    simple = it
+                    settings.simpleMode = it
+                }
+            }
+        }
+    }
+}
+
+@Suppress("LongMethod", "CyclomaticComplexMethod", "LongParameterList")
+@Composable
+private fun MainShell(
+    settings: Settings,
+    speaker: Speaker?,
+    language: String,
+    setLanguage: (String) -> Unit,
+    simple: Boolean,
+    setSimple: (Boolean) -> Unit,
+) {
+    val vm: GuardViewModel = viewModel()
+    val state by vm.state.collectAsState()
+    val resumeCount by ResumeSignal.count
+    LaunchedEffect(resumeCount) { if (resumeCount > 1) vm.refresh() }
+    val stack = remember { mutableStateListOf<Screen>(Screen.Home) }
+    var alerts by remember { mutableStateOf(settings.alertsOn) }
+    var weekly by remember { mutableStateOf(settings.weeklySummaryOn) }
+    var showSystem by remember { mutableStateOf(settings.showSystemApps) }
+    val ctx = LocalContext.current
+    val current = stack.last()
+    fun open(s: Screen) = stack.add(s)
+    fun tab(s: Screen) {
+        stack.clear()
+        stack.add(s)
+    }
+    BackHandler(enabled = stack.size > 1) { stack.removeAt(stack.lastIndex) }
+
+    Scaffold(
+        topBar = {
+            TopAppBar(
+                title = { Text(if (current is Screen.Detail) "" else "Privacy Guardian") },
+                navigationIcon = {
+                    if (stack.size > 1) {
+                        IconButton(onClick = { stack.removeAt(stack.lastIndex) }) {
+                            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = t("Back", "वापस"))
+                        }
+                    }
+                },
+                colors = TopAppBarDefaults.topAppBarColors(
+                    containerColor = Brand.Navy,
+                    titleContentColor = Color.White,
+                    navigationIconContentColor = Color.White,
+                ),
+            )
+        },
+        bottomBar = {
+            NavigationBar {
+                val root = stack.first()
+                BarItem(root is Screen.Home, Icons.Filled.Home, t("Home", "होम")) { tab(Screen.Home) }
+                BarItem(root is Screen.Apps, Icons.Filled.Apps, t("Apps", "ऐप")) { tab(Screen.Apps()) }
+                BarItem(root is Screen.Fix, Icons.Filled.Build, t("Fix", "सुधार")) { tab(Screen.Fix) }
+                BarItem(root is Screen.Report, Icons.Filled.Description, t("Report", "रिपोर्ट")) { tab(Screen.Report) }
+                BarItem(root is Screen.More, Icons.Filled.MoreHoriz, t("More", "और")) { tab(Screen.More) }
+            }
+        },
+    ) { pad ->
+        Box(Modifier.fillMaxSize().padding(pad)) {
+            when (val s = current) {
+                Screen.Home -> HomeScreen(state, ::open, vm::refresh)
+                is Screen.Apps -> AppsScreen(state, s.filter, showSystem, ::open)
+                Screen.Fix -> FixScreen(state, settings.fixDone) { settings.fixDone = it }
+                Screen.Report -> ReportScreen(state)
+                Screen.More -> MoreScreen(::open)
+                is Screen.Detail -> AppDetailScreen(
+                    state.apps.firstOrNull { it.record.packageName == s.packageName }, speaker,
+                )
+                Screen.ByPermission -> ByPermissionScreen(state, ::open)
+                is Screen.GroupApps -> GroupAppsScreen(state, s.group, ::open)
+                Screen.Danger -> DangerScreen(state, ::open)
+                Screen.Trackers -> TrackersScreen(state)
+                Screen.Unused -> UnusedScreen(state, ::open)
+                Screen.Changes -> ChangesScreen(state, ::open)
+                Screen.Help -> HelpScreen()
+                Screen.Settings -> SettingsScreen(
+                    language, setLanguage, simple, setSimple,
+                    alerts, { alerts = it; settings.alertsOn = it; GuardWorker.schedule(ctx, it) },
+                    weekly, { weekly = it; settings.weeklySummaryOn = it },
+                    showSystem, { showSystem = it; settings.showSystemApps = it },
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun androidx.compose.foundation.layout.RowScope.BarItem(
+    selected: Boolean,
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    label: String,
+    onClick: () -> Unit,
+) {
+    NavigationBarItem(
+        selected = selected,
+        onClick = onClick,
+        icon = { Icon(icon, contentDescription = null) },
+        label = { Text(label) },
+    )
+}
+
+/** Counts how often the app came back to the front, so the screens can check the phone again. */
+object ResumeSignal {
+    val count = mutableIntStateOf(0)
+}

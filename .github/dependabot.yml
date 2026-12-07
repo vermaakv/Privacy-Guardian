@@ -1,0 +1,13 @@
+# SOP v2.0: weekly check for outdated or vulnerable libraries and GitHub Actions.
+# Dependabot opens a pull request; nothing is merged without Ashok's OK.
+version: 2
+updates:
+  - package-ecosystem: gradle
+    directory: "/"
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5
+  - package-ecosystem: github-actions
+    directory: "/"
+    schedule:
+      interval: weekly

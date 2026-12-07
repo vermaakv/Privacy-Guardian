@@ -1,0 +1,196 @@
+@file:OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
+
+package com.vermaakv.privacyguardian.ui
+
+import android.provider.Settings
+import android.util.Log
+import android.widget.Toast
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Button
+import androidx.compose.material3.Card
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Switch
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import com.vermaakv.privacyguardian.BuildConfigInfo
+import com.vermaakv.privacyguardian.report.ReportMaker
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import java.io.IOException
+
+private val pagePadding = Modifier.fillMaxWidth().padding(16.dp)
+private val pageGap = Arrangement.spacedBy(12.dp)
+
+@Composable
+fun ReportScreen(state: GuardState) {
+    val ctx = LocalContext.current
+    val hindi = LocalHindi.current
+    val scope = rememberCoroutineScope()
+    fun make(pdf: Boolean) {
+        scope.launch {
+            try {
+                val file = withContext(Dispatchers.IO) {
+                    val maker = ReportMaker(ctx, hindi)
+                    if (pdf) maker.pdf(state.userApps) else maker.card(state.userApps)
+                }
+                Actions.share(ctx, file, if (pdf) "application/pdf" else "image/png", "Privacy Guardian")
+            } catch (e: IOException) {
+                Log.e("ReportScreen", "Could not make the report", e)
+                val msg = if (hindi) "रिपोर्ट नहीं बन सकी" else "Could not make the report"
+                Toast.makeText(ctx, msg, Toast.LENGTH_LONG).show()
+            }
+        }
+    }
+    Column(pagePadding.verticalScroll(rememberScrollState()), verticalArrangement = pageGap) {
+        SectionTitle(t("Report and share", "रिपोर्ट और शेयर"))
+        InfoCard(t("PDF report", "PDF रिपोर्ट")) {
+            Text(t("Phone summary, then a section for each app that can reach personal data.",
+                "फ़ोन का सारांश, फिर हर उस ऐप का हिस्सा जो निजी जानकारी तक पहुँच सकता है।"))
+            Button(onClick = { make(pdf = true) }, enabled = state.userApps.isNotEmpty()) {
+                Text(t("Make PDF and share", "PDF बनाएँ और शेयर करें"))
+            }
+        }
+        InfoCard(t("Picture for WhatsApp", "व्हाट्सऐप के लिए तस्वीर")) {
+            Text(t("Your score and most exposed apps on one picture, to help family and friends check their " +
+                "phones too.",
+                "आपका स्कोर और सबसे खुले ऐप एक तस्वीर में, ताकि परिवार और दोस्त भी अपना फ़ोन जाँचें।"))
+            Button(onClick = { make(pdf = false) }, enabled = state.userApps.isNotEmpty()) {
+                Text(t("Make picture and share", "तस्वीर बनाएँ और शेयर करें"))
+            }
+        }
+        Muted(t("Files are made on this phone. They are sent only to the app you choose in the share menu.",
+            "फ़ाइलें इसी फ़ोन पर बनती हैं। वे केवल उसी ऐप को जाती हैं जिसे आप शेयर में चुनते हैं।"))
+    }
+}
+
+@Composable
+fun HelpScreen() {
+    val ctx = LocalContext.current
+    Column(pagePadding.verticalScroll(rememberScrollState()), verticalArrangement = pageGap) {
+        SectionTitle(t("Help and safety", "मदद और सुरक्षा"))
+        InfoCard(t("Lost money to online fraud?", "ऑनलाइन धोखाधड़ी में पैसे गए?"), accent = Brand.HighRed) {
+            Text(t("Call 1930 at once (National Cyber Crime Helpline). The sooner you call, the better the chance of " +
+                "stopping the money.",
+                "तुरंत 1930 पर कॉल करें (राष्ट्रीय साइबर अपराध हेल्पलाइन)। जितनी जल्दी कॉल करेंगे, पैसा रुकने " +
+                    "की उतनी संभावना।"))
+            Button(onClick = { Actions.dial(ctx, Actions.HELPLINE) }) { Text(t("Call 1930", "1930 पर कॉल करें")) }
+            OutlinedButton(onClick = { Actions.web(ctx, Actions.CYBERCRIME_URL) }) { Text("cybercrime.gov.in") }
+        }
+        InfoCard(t("Fraud calls, SMS and lost phones", "धोखाधड़ी कॉल, SMS और खोया फ़ोन")) {
+            Text(t("Sanchar Saathi (Government of India): report fraud calls and messages (Chakshu), block a lost or " +
+                "stolen phone, see which mobile numbers are in your name.",
+                "संचार साथी (भारत सरकार): धोखाधड़ी कॉल और मैसेज की शिकायत (चक्षु), खोया या चोरी हुआ फ़ोन ब्लॉक करें, " +
+                    "देखें आपके नाम पर कौन-से नंबर हैं।"))
+            OutlinedButton(onClick = { Actions.web(ctx, Actions.SANCHAR_SAATHI_URL) }) { Text("sancharsaathi.gov.in") }
+        }
+        InfoCard(t("Five habits that keep you safe", "सुरक्षित रहने की पाँच आदतें")) {
+            TIPS.forEach { Text("• " + t(it)) }
+        }
+        InfoCard(t("What this app can and cannot know", "यह ऐप क्या जान सकता है और क्या नहीं")) {
+            LIMITS.forEach { Text("• " + t(it)) }
+        }
+    }
+}
+
+@Suppress("LongParameterList")
+@Composable
+fun SettingsScreen(
+    language: String,
+    setLanguage: (String) -> Unit,
+    simple: Boolean,
+    setSimple: (Boolean) -> Unit,
+    alerts: Boolean,
+    setAlerts: (Boolean) -> Unit,
+    weekly: Boolean,
+    setWeekly: (Boolean) -> Unit,
+    showSystem: Boolean,
+    setShowSystem: (Boolean) -> Unit,
+) {
+    val ctx = LocalContext.current
+    Column(pagePadding.verticalScroll(rememberScrollState()), verticalArrangement = pageGap) {
+        SectionTitle(t("Settings", "सेटिंग"))
+        InfoCard(t("Language", "भाषा")) {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                listOf("auto" to t("Phone", "फ़ोन जैसी"), "en" to "English", "hi" to "हिंदी").forEach { (code, label) ->
+                    if (language == code) {
+                        Button(onClick = {}) { Text(label) }
+                    } else {
+                        OutlinedButton(onClick = { setLanguage(code) }) { Text(label) }
+                    }
+                }
+            }
+        }
+        SettingSwitch(t("Simple mode", "सरल मोड"), t("Bigger text, for older eyes",
+            "बड़े अक्षर, बुज़ुर्गों के लिए"), simple, setSimple)
+        SettingSwitch(t("Alerts", "चेतावनियाँ"), t("New risky app, or an update that adds access",
+            "नया जोखिम भरा ऐप, या अपडेट जो नई अनुमति माँगे"),
+            alerts, setAlerts)
+        SettingSwitch(t("Weekly summary", "साप्ताहिक सारांश"), t("One notification a week with your score",
+            "हफ़्ते में एक बार आपका स्कोर"),
+            weekly, setWeekly)
+        SettingSwitch(t("Show system apps", "सिस्टम ऐप दिखाएँ"), t("Apps that came with the phone",
+            "फ़ोन के साथ आए ऐप"),
+            showSystem, setShowSystem)
+        InfoCard(t("Usage access (optional)", "उपयोग की अनुमति (वैकल्पिक)")) {
+            Text(t("Lets the app find apps you have not opened for 30 days.", "30 दिन से न खोले गए ऐप ढूँढने के लिए।"))
+            OutlinedButton(onClick = { Actions.androidPage(ctx, Settings.ACTION_USAGE_ACCESS_SETTINGS) }) {
+                Text(t("Open Usage access", "उपयोग की अनुमति खोलें"))
+            }
+        }
+        InfoCard(t("About", "जानकारी")) {
+            Text("Privacy Guardian ${BuildConfigInfo.versionName(ctx)}")
+            Text(t("No internet permission: nothing about your phone leaves it.",
+                "इंटरनेट की अनुमति नहीं: आपके फ़ोन की कोई जानकारी बाहर नहीं जाती।"))
+            Muted(t("Coming next: Network Watch (which websites each app talks to), then Privacy Advisor answers.",
+                "आगे आ रहा है: नेटवर्क वॉच (हर ऐप किन वेबसाइट से बात करता है), फिर प्राइवेसी सलाहकार।"))
+        }
+    }
+}
+
+@Composable
+private fun SettingSwitch(title: String, subtitle: String, on: Boolean, set: (Boolean) -> Unit) {
+    Card(Modifier.fillMaxWidth().clickable { set(!on) }) {
+        Row(Modifier.fillMaxWidth().padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text(title, fontWeight = FontWeight.SemiBold)
+                Muted(subtitle)
+            }
+            Switch(checked = on, onCheckedChange = set)
+        }
+    }
+}
+
+/** The "More" tab: the pages that do not fit on the bottom bar. */
+@Composable
+fun MoreScreen(open: (Screen) -> Unit) {
+    Column(pagePadding.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        SectionTitle(t("More", "और"))
+        listOf(
+            Screen.Danger to t("Danger alerts", "ख़तरे की चेतावनी"),
+            Screen.ByPermission to t("Permissions by type", "अनुमति के अनुसार"),
+            Screen.Trackers to t("Tracking kits", "ट्रैकिंग किट"),
+            Screen.Unused to t("Allowed but not used", "अनुमति है पर इस्तेमाल नहीं"),
+            Screen.Changes to t("What changed", "क्या बदला"),
+            Screen.Help to t("Help and safety (1930)", "मदद और सुरक्षा (1930)"),
+            Screen.Settings to t("Settings and language", "सेटिंग और भाषा"),
+        ).forEach { (screen, label) ->
+            Card(Modifier.fillMaxWidth().clickable { open(screen) }) {
+                Text(label, Modifier.padding(16.dp), fontWeight = FontWeight.SemiBold)
+            }
+        }
+    }
+}
