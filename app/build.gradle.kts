@@ -36,9 +36,10 @@ android {
     buildTypes {
         release {
             signingConfig = signingConfigs.findByName("guardian") ?: signingConfigs.getByName("debug")
-            // Shrinking keeps the APK small and strips unused code (security point 19).
-            isMinifyEnabled = true
-            isShrinkResources = true
+            // Code shrinking (R8) is off: v1.0.8 closed on start on a real phone, and shrinking is the
+            // main difference from Ashok's working Sanatana app. Size without it is still far below 25 MB.
+            isMinifyEnabled = false
+            isShrinkResources = false
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
         }
     }
