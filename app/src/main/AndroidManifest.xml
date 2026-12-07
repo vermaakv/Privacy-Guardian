@@ -17,6 +17,7 @@
     <!-- No INTERNET permission on purpose: nothing about the phone can leave it. -->
 
     <application
+        android:name=".GuardApplication"
         android:allowBackup="false"
         android:dataExtractionRules="@xml/data_extraction_rules"
         android:fullBackupContent="false"

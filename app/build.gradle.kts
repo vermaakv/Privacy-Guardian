@@ -36,9 +36,10 @@ android {
     buildTypes {
         release {
             signingConfig = signingConfigs.findByName("guardian") ?: signingConfigs.getByName("debug")
-            // Shrinking keeps the APK small and strips unused code (security point 19).
-            isMinifyEnabled = true
-            isShrinkResources = true
+            // Code shrinking (R8) is off: v1.0.8 closed on start on a real phone, and shrinking is the
+            // main difference from Ashok's working Sanatana app. Size without it is still far below 25 MB.
+            isMinifyEnabled = false
+            isShrinkResources = false
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
         }
     }
@@ -76,7 +77,8 @@ dependencies {
     implementation("androidx.compose.ui:ui-graphics")
     implementation("androidx.compose.ui:ui-tooling-preview")
     implementation("androidx.compose.material3:material3")
-    implementation("androidx.compose.material:material-icons-extended")
+    // Only the small core icon set: the extended set is about 25 MB without code shrinking.
+    implementation("androidx.compose.material:material-icons-core")
     implementation("androidx.core:core-ktx:1.19.1")
     implementation("androidx.activity:activity-compose:1.9.3")
     implementation("androidx.lifecycle:lifecycle-runtime-ktx:2.8.7")
