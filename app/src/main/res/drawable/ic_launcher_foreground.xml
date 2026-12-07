@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Ashok's logo (shield + lock), drawn small enough to stay inside the round and squircle icon masks. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="512"
+    android:viewportHeight="512">
+    <group
+        android:pivotX="256"
+        android:pivotY="250"
+        android:scaleX="0.78"
+        android:scaleY="0.78">
+        <path
+            android:fillColor="#00000000"
+            android:pathData="M256,70 L390,126 L377,267 Q360,365 256,430 Q152,365 135,267 L122,126 Z"
+            android:strokeColor="#48E0D0"
+            android:strokeLineJoin="round"
+            android:strokeWidth="25" />
+        <path
+            android:fillColor="#00000000"
+            android:pathData="M196,239 v-31 a60,60 0 0,1 120,0 v31"
+            android:strokeColor="#F4FBFF"
+            android:strokeLineCap="round"
+            android:strokeWidth="22" />
+        <path
+            android:fillColor="#F4FBFF"
+            android:pathData="M204,226 h104 a26,26 0 0,1 26,26 v73 a26,26 0 0,1 -26,26 h-104 a26,26 0 0,1 -26,-26 v-73 a26,26 0 0,1 26,-26 z" />
+        <path
+            android:fillColor="#0D3552"
+            android:pathData="M256,262 a17,17 0 1,1 -0.01,0 z" />
+        <path
+            android:fillColor="#00000000"
+            android:pathData="M256,292 v25"
+            android:strokeColor="#0D3552"
+            android:strokeLineCap="round"
+            android:strokeWidth="15" />
+    </group>
+</vector>

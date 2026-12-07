@@ -1,0 +1,24 @@
+# Jetpack Compose settings recommended by detekt (https://detekt.dev/docs/introduction/compose).
+# Composable functions are named in PascalCase and use layout sizes (dp/sp) inline by design.
+# Everything else keeps detekt's default rules.
+naming:
+  FunctionNaming:
+    ignoreAnnotated: ['Composable']
+  TopLevelPropertyNaming:
+    constantPattern: '[A-Z][A-Za-z0-9_]*'
+style:
+  MagicNumber:
+    ignorePropertyDeclaration: true
+    ignoreCompanionObjectPropertyDeclaration: true
+    ignoreAnnotated: ['Composable', 'Preview']
+    # Enum entries carry their own named values (for example a permission group's score weight).
+    ignoreEnums: true
+    # Drawing code (PDF page and share picture): the numbers are positions and sizes, not settings.
+    excludes: ['**/test/**', '**/report/ReportMaker.kt', '**/ui/Charts.kt']
+  UnusedPrivateMember:
+    ignoreAnnotated: ['Preview']
+complexity:
+  LongParameterList:
+    ignoreDefaultParameters: true
+  TooManyFunctions:
+    ignoreAnnotatedFunctions: ['Composable']

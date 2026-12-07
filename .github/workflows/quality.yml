@@ -1,0 +1,98 @@
+# Quality checks required by the Secure Coding SOP v2.1 (17 Nov 2026).
+# Runs on every push and pull request. Any failed step stops the build,
+# so a broken calculation, a new lint/detekt finding or a leaked key never
+# reaches a release.
+name: Quality checks
+
+on:
+  push:
+    branches: [ main, dev ]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  secret-scan:
+    name: Secret scan (no keys or passwords in the code)
+    runs-on: ubuntu-latest
+    # gitleaks-action lists the pull request's commits through the API; without this it stops with HTTP 403.
+    permissions:
+      contents: read
+      pull-requests: read
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: gitleaks/gitleaks-action@v3
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          # Report in the log only; the account's artifact storage is limited.
+          GITLEAKS_ENABLE_UPLOAD_ARTIFACT: "false"
+
+  code-checks:
+    name: Tests, lint and code smells
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write   # only to save first-time lint/detekt baselines to this branch
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v6
+        with:
+          gradle-version: '9.6.0'
+
+      - name: Unit tests
+        run: gradle :app:testDebugUnitTest --stacktrace
+
+      - name: Android Lint (security and correctness)
+        run: |
+          # First run only: Lint writes lint-baseline.xml from today's code and stops.
+          # The second run then checks against it. Once the baseline is committed,
+          # any new issue fails here.
+          if [ -f app/lint-baseline.xml ]; then
+            gradle :app:lintDebug
+          else
+            # Write the baseline from today's code, then check against it.
+            gradle :app:lintDebug -Dlint.baselines.continue=true
+            gradle :app:lintDebug
+            echo "::warning::lint-baseline.xml was created in this run and is saved to the branch."
+          fi
+
+      - name: Detekt (code smells)
+        run: |
+          if [ ! -f app/detekt-baseline.xml ]; then
+            gradle :app:detektBaseline
+            echo "::warning::detekt-baseline.xml was created in this run and is saved to the branch."
+          fi
+          gradle :app:detekt
+
+      - name: Save first-time baselines to the branch
+        # Only on our own pushes (never on pull requests), and only when a baseline file is new.
+        if: github.event_name == 'push'
+        run: |
+          git add app/lint-baseline.xml app/detekt-baseline.xml 2>/dev/null || true
+          if git diff --cached --quiet; then
+            echo "Baselines already in the repo - nothing to save."
+          else
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git commit -m "chore: add lint and detekt baselines (SOP v2.1)"
+            git push origin "HEAD:${GITHUB_REF_NAME}"
+          fi
+
+      - name: Keep the reports
+        if: always()
+        continue-on-error: true   # storage can be full; the checks above decide pass/fail
+        uses: actions/upload-artifact@v7
+        with:
+          name: quality-reports
+          path: |
+            app/build/reports/
+            app/lint-baseline.xml
+            app/detekt-baseline.xml
+          retention-days: 14

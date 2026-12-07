@@ -1,0 +1,85 @@
+name: Build test APK
+
+on:
+  push:
+    branches: [ main, dev ]
+  pull_request:   # build the APK on every pull request too, so problems show before merging
+  workflow_dispatch:
+
+permissions:
+  contents: write   # needed to publish the APK as a GitHub Release
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v6
+        with:
+          gradle-version: '9.6.0'
+      - name: Restore signing key
+        env:
+          KEY_P1: ${{ secrets.PG_KEY_PART1 }}
+          KEY_P2: ${{ secrets.PG_KEY_PART2 }}
+          KEY_P3: ${{ secrets.PG_KEY_PART3 }}
+          PG_KEY_PASSWORD: ${{ secrets.PG_KEY_PASSWORD }}
+        run: |
+          # The key is stored in 3 short parts so it can be pasted from a phone without being cut off
+          KEYSTORE_B64="${KEY_P1}${KEY_P2}${KEY_P3}"
+          if [ -n "$KEY_P1" ] && [ -n "$KEY_P2" ] && [ -n "$KEY_P3" ]; then
+            # Remove spaces, line breaks and the "-----" marker lines that can come with a phone copy-paste
+            CLEAN=$(printf '%s' "$KEYSTORE_B64" | tr -cd 'A-Za-z0-9+/=')
+            echo "Key text length: raw ${#KEYSTORE_B64}, cleaned ${#CLEAN} (expected about 1580)"
+            if ! printf '%s' "$CLEAN" | base64 -d > "$RUNNER_TEMP/guardian.jks" 2>/dev/null; then
+              echo "::error::the signing key is incomplete or has extra text (length ${#CLEAN}, expected about 1580). Re-paste PG_KEY_PART1, PART2 and PART3."
+              exit 1
+            fi
+            PW=$(printf '%s' "$PG_KEY_PASSWORD" | tr -d ' \r\n\t')
+            if ! keytool -list -keystore "$RUNNER_TEMP/guardian.jks" -storepass "$PW" -alias guardian > /dev/null 2>&1; then
+              echo "::error::Signing key or password secret is not correct. Re-paste PG_KEY_PART1/2/3 and PG_KEY_PASSWORD."
+              exit 1
+            fi
+            echo "::add-mask::$PW"
+            echo "PG_KEYSTORE_FILE=$RUNNER_TEMP/guardian.jks" >> "$GITHUB_ENV"
+            echo "PG_KEY_PW_CLEAN=$PW" >> "$GITHUB_ENV"
+            echo "Signing with the Privacy Guardian key - updates install over the old app."
+          else
+            echo "::warning::Signing key secrets (PG_KEY_PART1/2/3) missing - APK uses a temporary key and cannot update earlier installs."
+          fi
+      - name: Build APK
+        env:
+          PG_KEY_PASSWORD: ${{ env.PG_KEY_PW_CLEAN }}
+        run: gradle :app:assembleRelease -Dlint.baselines.continue=true --stacktrace
+      - name: Remove key
+        if: always()
+        run: rm -f "$RUNNER_TEMP/guardian.jks"
+      - name: Name the APK
+        run: |
+          mkdir -p out
+          cp app/build/outputs/apk/release/app-release.apk out/PrivacyGuardian.apk
+      - name: Size check (SOP v2.1 - APK under 25 MB)
+        run: |
+          SIZE=$(stat -c %s out/PrivacyGuardian.apk)
+          echo "APK size: $((SIZE / 1024 / 1024)) MB ($SIZE bytes)"
+          if [ "$SIZE" -gt 26214400 ]; then
+            echo "::error::APK is over 25 MB. Shrink it or get Ashok's written OK for an exception."
+            exit 1
+          fi
+      - name: Publish as GitHub Release (direct APK download)
+        if: github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="v1.0.${GITHUB_RUN_NUMBER}"
+          NOTES="Privacy Guardian ${TAG} - install over the previous version (your settings stay). Built from ${GITHUB_SHA::7}."
+          gh release create "$TAG" out/PrivacyGuardian.apk --title "Privacy Guardian ${TAG}" --notes "$NOTES" --target "$GITHUB_SHA" --latest
+      - uses: actions/upload-artifact@v7
+        continue-on-error: true   # storage can be full; the APK is in the GitHub Release
+        with:
+          name: PrivacyGuardian-1.0.${{ github.run_number }}
+          path: out/*.apk
+          retention-days: 30
