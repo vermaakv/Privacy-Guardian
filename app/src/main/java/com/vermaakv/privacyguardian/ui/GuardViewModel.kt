@@ -71,6 +71,11 @@ class GuardViewModel(app: Application) : AndroidViewModel(app) {
             } catch (e: SecurityException) {
                 Log.e(TAG, "Android refused the app list", e)
                 _state.update { it.copy(scanning = false, error = e.message ?: "Android refused the app list") }
+            } catch (@Suppress("TooGenericExceptionCaught") e: RuntimeException) {
+                // Some phones' system services fail on unusual apps; show the reason instead of closing.
+                Log.e(TAG, "Check failed", e)
+                val reason = "Check failed: ${e.javaClass.simpleName} ${e.message}"
+                _state.update { it.copy(scanning = false, error = reason) }
             }
         }
     }

@@ -8,11 +8,11 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.Apps
+import androidx.compose.material.icons.automirrored.filled.List
 import androidx.compose.material.icons.filled.Build
-import androidx.compose.material.icons.filled.Description
 import androidx.compose.material.icons.filled.Home
-import androidx.compose.material.icons.filled.MoreHoriz
+import androidx.compose.material.icons.filled.Menu
+import androidx.compose.material.icons.filled.Share
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.NavigationBar
@@ -113,10 +113,10 @@ private fun MainShell(
             NavigationBar {
                 val root = stack.first()
                 BarItem(root is Screen.Home, Icons.Filled.Home, t("Home", "होम")) { tab(Screen.Home) }
-                BarItem(root is Screen.Apps, Icons.Filled.Apps, t("Apps", "ऐप")) { tab(Screen.Apps()) }
+                BarItem(root is Screen.Apps, Icons.AutoMirrored.Filled.List, t("Apps", "ऐप")) { tab(Screen.Apps()) }
                 BarItem(root is Screen.Fix, Icons.Filled.Build, t("Fix", "सुधार")) { tab(Screen.Fix) }
-                BarItem(root is Screen.Report, Icons.Filled.Description, t("Report", "रिपोर्ट")) { tab(Screen.Report) }
-                BarItem(root is Screen.More, Icons.Filled.MoreHoriz, t("More", "और")) { tab(Screen.More) }
+                BarItem(root is Screen.Report, Icons.Filled.Share, t("Report", "रिपोर्ट")) { tab(Screen.Report) }
+                BarItem(root is Screen.More, Icons.Filled.Menu, t("More", "और")) { tab(Screen.More) }
             }
         },
     ) { pad ->
