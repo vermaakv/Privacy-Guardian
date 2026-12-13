@@ -10,6 +10,7 @@ import android.content.pm.PackageManager
 import android.provider.Telephony
 import android.view.accessibility.AccessibilityManager
 import androidx.core.app.NotificationManagerCompat
+import java.security.MessageDigest
 
 /** Result of one scan. [unreadable] counts apps Android would not let us read, so none vanish silently. */
 data class ScanResult(val apps: List<AppRecord>, val unreadable: Int)
@@ -23,12 +24,15 @@ class AppScanner(private val context: Context) {
 
     fun scan(): ScanResult {
         val ownPackage = context.packageName
-        val packages = PmCompat.installedPackages(pm, PackageManager.GET_PERMISSIONS)
+        val packages = PmCompat.installedPackages(
+            pm, PackageManager.GET_PERMISSIONS or PackageManager.GET_SIGNING_CERTIFICATES,
+        )
+        val builtInKeys = packages.filter { it.isSystemApp() }.flatMap { signerDigests(it) }.toSet()
         val active = ActiveSpecialAccess.read(context)
         val defaultSms = runCatching { Telephony.Sms.getDefaultSmsPackage(context) }.getOrNull()
         var unreadable = 0
         val apps = packages.filter { it.packageName != ownPackage }.mapNotNull { info ->
-            runCatching { toRecord(info, active, defaultSms) }.getOrElse {
+            runCatching { toRecord(info, active, defaultSms, builtInKeys) }.getOrElse {
                 unreadable++
                 null
             }
@@ -36,9 +40,14 @@ class AppScanner(private val context: Context) {
         return ScanResult(apps.sortedBy { it.label.lowercase() }, unreadable)
     }
 
-    private fun toRecord(info: PackageInfo, active: ActiveSpecialAccess, defaultSms: String?): AppRecord? {
+    private fun toRecord(
+        info: PackageInfo,
+        active: ActiveSpecialAccess,
+        defaultSms: String?,
+        builtInKeys: Set<String>,
+    ): AppRecord? {
         val appInfo = info.applicationInfo ?: return null
-        val isSystem = appInfo.flags and ApplicationInfo.FLAG_SYSTEM != 0
+        val isSystem = info.isSystemApp()
         val requested = info.requestedPermissions.orEmpty()
         val flags = info.requestedPermissionsFlags ?: IntArray(requested.size)
         val perms = requested.indices.mapNotNull { i ->
@@ -46,10 +55,12 @@ class AppScanner(private val context: Context) {
             if (PermissionCatalog.find(name) == null) {
                 null
             } else {
-                PermState(name, flags.getOrElse(i) { 0 } and PackageInfo.REQUESTED_PERMISSION_GRANTED != 0)
+                val flagGranted = flags.getOrElse(i) { 0 } and PackageInfo.REQUESTED_PERMISSION_GRANTED != 0
+                PermState(name, flagGranted && allowedNow(name, appInfo.uid, info.packageName))
             }
         }.distinctBy { it.name }
         val installer = installerOf(info.packageName)
+        val makerSigned = !isSystem && signerDigests(info).any { it in builtInKeys }
         return AppRecord(
             packageName = info.packageName,
             label = pm.getApplicationLabel(appInfo).toString(),
@@ -58,20 +69,64 @@ class AppScanner(private val context: Context) {
             firstInstallMs = info.firstInstallTime,
             lastUpdateMs = info.lastUpdateTime,
             isSystem = isSystem,
-            installSource = InstallSources.classify(installer.first, isSystem),
-            installedVia = installer.second,
+            installSource = InstallSources.classify(installer.store, isSystem, makerSigned, installer.viaIsUserApp),
+            installedVia = installer.via,
             permissions = perms,
             special = specialAccess(info.packageName, appInfo.uid, requested.toSet(), active),
             isDefaultSmsApp = info.packageName == defaultSms,
+            installerPackage = installer.store,
         )
     }
 
+    /**
+     * True only when Android would let the app use [permission] right now. The install-time flag alone
+     * is not enough: Android can later remove access (unused-app clean-up, "Deep sleeping", restricted
+     * SMS settings), and then the app's own permission page shows it as not allowed.
+     */
+    private fun allowedNow(permission: String, uid: Int, pkg: String): Boolean {
+        val granted = pm.checkPermission(permission, pkg) == PackageManager.PERMISSION_GRANTED
+        val op = AppOpsManager.permissionToOp(permission)
+        val mode = if (op == null) {
+            AppOpsManager.MODE_ALLOWED
+        } else {
+            runCatching {
+                context.getSystemService(AppOpsManager::class.java).unsafeCheckOpNoThrow(op, uid, pkg)
+            }.getOrDefault(AppOpsManager.MODE_ALLOWED)
+        }
+        return granted && mode in setOf(
+            AppOpsManager.MODE_ALLOWED, AppOpsManager.MODE_FOREGROUND, AppOpsManager.MODE_DEFAULT,
+        )
+    }
+
+    private fun PackageInfo.isSystemApp(): Boolean =
+        (applicationInfo?.flags ?: 0) and ApplicationInfo.FLAG_SYSTEM != 0
+
+    /** SHA-256 of each certificate the app is signed with, as hex; empty when Android gives none. */
+    private fun signerDigests(info: PackageInfo): List<String> = runCatching {
+        val signing = info.signingInfo ?: return emptyList()
+        val certs = if (signing.hasMultipleSigners()) signing.apkContentsSigners else signing.signingCertificateHistory
+        certs.orEmpty().map { cert ->
+            MessageDigest.getInstance("SHA-256").digest(cert.toByteArray()).joinToString("") { "%02x".format(it) }
+        }
+    }.getOrDefault(emptyList())
+
+    /** What Android says about who installed an app. */
+    private data class Installer(val store: String?, val via: String?, val viaIsUserApp: Boolean = false)
+
     /** Store that installed the app, and the app that started the install (for example WhatsApp or Chrome). */
-    private fun installerOf(pkg: String): Pair<String?, String?> = runCatching {
+    private fun installerOf(pkg: String): Installer = runCatching {
         val source = pm.getInstallSourceInfo(pkg)
-        val via = source.initiatingPackageName?.takeIf { it != source.installingPackageName }
-        source.installingPackageName to via?.let { labelOf(it) }
-    }.getOrDefault(null to null)
+        val store = source.installingPackageName ?: legacyInstaller(pkg)
+        val via = source.initiatingPackageName?.takeIf { it != store && it != pkg }
+        val viaIsUserApp = via != null && runCatching {
+            PmCompat.applicationInfo(pm, via).flags and ApplicationInfo.FLAG_SYSTEM == 0
+        }.getOrDefault(true)
+        Installer(store, via?.let { labelOf(it) }, viaIsUserApp)
+    }.getOrElse { Installer(legacyInstaller(pkg), null) }
+
+    /** Older Android record of the installer; some phones fill only this one. */
+    @Suppress("DEPRECATION")
+    private fun legacyInstaller(pkg: String): String? = runCatching { pm.getInstallerPackageName(pkg) }.getOrNull()
 
     private fun labelOf(pkg: String): String = runCatching {
         pm.getApplicationLabel(PmCompat.applicationInfo(pm, pkg)).toString()
@@ -100,13 +155,17 @@ class AppScanner(private val context: Context) {
         return out
     }
 
-    /** ON when Android confirms the switch is on; ASKS when declared but Android does not tell us more. */
+    /** ON when Android confirms the switch is on now; ASKS when the app declares it but it is off. */
     private fun opState(requested: Set<String>, permission: String, op: String, uid: Int, pkg: String): SpecialState? {
         if (permission !in requested) return null
         val mode = runCatching {
             context.getSystemService(AppOpsManager::class.java).unsafeCheckOpNoThrow(op, uid, pkg)
         }.getOrNull()
-        return if (mode == AppOpsManager.MODE_ALLOWED) SpecialState.ON else SpecialState.ASKS
+        // MODE_DEFAULT means Android falls back to the permission itself.
+        val on = mode == AppOpsManager.MODE_ALLOWED ||
+            (mode == AppOpsManager.MODE_DEFAULT &&
+                pm.checkPermission(permission, pkg) == PackageManager.PERMISSION_GRANTED)
+        return if (on) SpecialState.ON else SpecialState.ASKS
     }
 
     private companion object {

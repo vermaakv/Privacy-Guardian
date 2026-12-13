@@ -66,8 +66,11 @@ object RiskEngine {
         val outside = app.installSource == InstallSource.OUTSIDE_STORE
         app.special.forEach { (access, state) ->
             val level = specialLevel(access, state, outside)
-            val prefix = if (state == SpecialState.ON) Tx("Switched on: ", "चालू है: ") else Tx("Asks for: ",
-                "माँगता है: ")
+            val prefix = if (state == SpecialState.ON) {
+                Tx("Switched on: ", "चालू है: ")
+            } else {
+                Tx("Can ask for (off now): ", "माँग सकता है (अभी बंद): ")
+            }
             val fraudNote = if (access == SpecialAccess.ACCESSIBILITY && outside) {
                 Tx(" Most banking-fraud apps in India work this way.",
                     " भारत में ज़्यादातर बैंक-धोखाधड़ी वाले ऐप ऐसे ही काम करते हैं।")
@@ -88,13 +91,19 @@ object RiskEngine {
         val alwaysHigh = access in setOf(
             SpecialAccess.ACCESSIBILITY, SpecialAccess.NOTIFICATION_ACCESS, SpecialAccess.DEVICE_ADMIN,
         )
+        // Access that is off now adds nothing to the score: only what is allowed today counts.
+        // The one exception is a side-loaded app that carries an accessibility service, the usual
+        // shape of banking-fraud apps in India.
         return when {
-            state == SpecialState.ON && alwaysHigh -> RiskLevel.HIGH
+            state != SpecialState.ON -> if (access == SpecialAccess.ACCESSIBILITY && outside) {
+                RiskLevel.MEDIUM
+            } else {
+                RiskLevel.LOW
+            }
+            alwaysHigh -> RiskLevel.HIGH
             access == SpecialAccess.INSTALL_APPS && outside -> RiskLevel.HIGH
             access == SpecialAccess.ACCESSIBILITY && outside -> RiskLevel.HIGH
-            state == SpecialState.ON -> RiskLevel.MEDIUM
-            alwaysHigh || access == SpecialAccess.DISPLAY_OVER_APPS -> RiskLevel.MEDIUM
-            else -> RiskLevel.LOW
+            else -> RiskLevel.MEDIUM
         }
     }
 

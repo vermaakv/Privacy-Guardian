@@ -74,12 +74,12 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          TAG="v1.0.${GITHUB_RUN_NUMBER}"
+          TAG="v1.1.${GITHUB_RUN_NUMBER}"
           NOTES="Privacy Guardian ${TAG} - install over the previous version (your settings stay). Built from ${GITHUB_SHA::7}."
           gh release create "$TAG" out/PrivacyGuardian.apk --title "Privacy Guardian ${TAG}" --notes "$NOTES" --target "$GITHUB_SHA" --latest
       - uses: actions/upload-artifact@v7
         continue-on-error: true   # storage can be full; the APK is in the GitHub Release
         with:
-          name: PrivacyGuardian-1.0.${{ github.run_number }}
+          name: PrivacyGuardian-1.1.${{ github.run_number }}
           path: out/*.apk
           retention-days: 30
