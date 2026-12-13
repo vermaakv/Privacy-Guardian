@@ -47,7 +47,7 @@ fun ByPermissionScreen(state: GuardState, open: (Screen) -> Unit) {
                         Text(t(g.title), fontWeight = FontWeight.SemiBold)
                         Muted(t(g.realLife))
                     }
-                    Text(t("${counts[g]} apps", "${counts[g]} ऐप"), fontWeight = FontWeight.Bold)
+                    Text(appCount(counts[g] ?: 0), fontWeight = FontWeight.Bold)
                 }
             }
         }
@@ -113,7 +113,7 @@ fun TrackersScreen(state: GuardState) {
         }
         items(byKit, key = { it.key }) { (id, apps) ->
             val kit = TrackerKits.find(id) ?: return@items
-            InfoCard("${kit.name} — " + t("${apps.size} apps", "${apps.size} ऐप")) {
+            InfoCard("${kit.name} — " + appCount(apps.size)) {
                 Text(t(kit.kind.title), fontWeight = FontWeight.SemiBold)
                 Muted(t(kit.kind.meaning))
                 Text(apps.joinToString(", ") { it.record.label }, style = MaterialTheme.typography.bodySmall)
@@ -164,6 +164,14 @@ fun ChangesScreen(state: GuardState, open: (Screen) -> Unit) {
     val byPkg = state.apps.associateBy { it.record.packageName }
     LazyColumn(listPadding, verticalArrangement = gap) {
         item { SectionTitle(t("What changed", "क्या बदला")) }
+        if (state.changes.newApps.isEmpty() && state.changes.addedAccess.isEmpty()) {
+            item {
+                InfoCard(t("No changes since the last check", "पिछली जाँच के बाद कोई बदलाव नहीं")) {
+                    Muted(t("New apps, and updates that add access, will show here after the next check.",
+                        "नए ऐप, और ऐसे अपडेट जो नई अनुमति जोड़ें, अगली जाँच के बाद यहाँ दिखेंगे।"))
+                }
+            }
+        }
         items(state.changes.newApps.mapNotNull { byPkg[it] }) { app ->
             Muted(t("New app", "नया ऐप"))
             AppRow(app) { open(Screen.Detail(app.record.packageName)) }

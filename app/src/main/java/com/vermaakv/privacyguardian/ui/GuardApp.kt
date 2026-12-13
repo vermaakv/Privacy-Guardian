@@ -12,7 +12,10 @@ import androidx.compose.material.icons.automirrored.filled.List
 import androidx.compose.material.icons.filled.Build
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Menu
+import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Share
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.NavigationBar
@@ -89,23 +92,29 @@ private fun MainShell(
         stack.clear()
         stack.add(s)
     }
-    BackHandler(enabled = stack.size > 1) { stack.removeAt(stack.lastIndex) }
+    // Back goes one page up; from the first page of any other tab it goes to Home.
+    fun back() {
+        if (stack.size > 1) stack.removeAt(stack.lastIndex) else tab(Screen.Home)
+    }
+    BackHandler(enabled = current != Screen.Home) { back() }
 
     Scaffold(
         topBar = {
             TopAppBar(
                 title = { Text(if (current is Screen.Detail) "" else "Privacy Guardian") },
                 navigationIcon = {
-                    if (stack.size > 1) {
-                        IconButton(onClick = { stack.removeAt(stack.lastIndex) }) {
+                    if (current != Screen.Home) {
+                        IconButton(onClick = { back() }) {
                             Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = t("Back", "वापस"))
                         }
                     }
                 },
+                actions = { TopMenu(::open, vm::refresh) },
                 colors = TopAppBarDefaults.topAppBarColors(
                     containerColor = Brand.Navy,
                     titleContentColor = Color.White,
                     navigationIconContentColor = Color.White,
+                    actionIconContentColor = Color.White,
                 ),
             )
         },
@@ -145,6 +154,30 @@ private fun MainShell(
                 )
             }
         }
+    }
+}
+
+/** The ⋮ menu on every page: quick ways to the pages that are not on the bottom bar. */
+@Composable
+private fun TopMenu(open: (Screen) -> Unit, checkAgain: () -> Unit) {
+    var shown by remember { mutableStateOf(false) }
+    IconButton(onClick = { shown = true }) {
+        Icon(Icons.Filled.MoreVert, contentDescription = t("Menu", "मेन्यू"))
+    }
+    DropdownMenu(expanded = shown, onDismissRequest = { shown = false }) {
+        fun pick(action: () -> Unit) {
+            shown = false
+            action()
+        }
+        DropdownMenuItem(text = { Text(t("Check again", "फिर से जाँचें")) }, onClick = { pick(checkAgain) })
+        DropdownMenuItem(text = { Text(t("Permissions by type", "अनुमति के अनुसार")) },
+            onClick = { pick { open(Screen.ByPermission) } })
+        DropdownMenuItem(text = { Text(t("Danger alerts", "ख़तरे की चेतावनी")) },
+            onClick = { pick { open(Screen.Danger) } })
+        DropdownMenuItem(text = { Text(t("What changed", "क्या बदला")) }, onClick = { pick { open(Screen.Changes) } })
+        DropdownMenuItem(text = { Text(t("Help and safety", "मदद और सुरक्षा")) },
+            onClick = { pick { open(Screen.Help) } })
+        DropdownMenuItem(text = { Text(t("Settings", "सेटिंग्स")) }, onClick = { pick { open(Screen.Settings) } })
     }
 }
 

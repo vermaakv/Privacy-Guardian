@@ -56,7 +56,7 @@ class AppScanner(private val context: Context) {
                 null
             } else {
                 val flagGranted = flags.getOrElse(i) { 0 } and PackageInfo.REQUESTED_PERMISSION_GRANTED != 0
-                PermState(name, flagGranted && allowedNow(name, appInfo.uid, info.packageName))
+                permState(name, flagGranted, appInfo.uid, info.packageName)
             }
         }.distinctBy { it.name }
         val installer = installerOf(info.packageName)
@@ -79,22 +79,21 @@ class AppScanner(private val context: Context) {
     }
 
     /**
-     * True only when Android would let the app use [permission] right now. The install-time flag alone
-     * is not enough: Android can later remove access (unused-app clean-up, "Deep sleeping", restricted
-     * SMS settings), and then the app's own permission page shows it as not allowed.
+     * Allowed only when Android would let the app use [permission] now. The install-time flag alone
+     * is not enough: Android can later remove access (unused-app clean-up, restricted SMS settings).
+     * [AccessRules] explains how the app-op answer is read.
      */
-    private fun allowedNow(permission: String, uid: Int, pkg: String): Boolean {
-        val granted = pm.checkPermission(permission, pkg) == PackageManager.PERMISSION_GRANTED
-        val op = AppOpsManager.permissionToOp(permission)
-        val mode = if (op == null) {
-            AppOpsManager.MODE_ALLOWED
-        } else {
+    private fun permState(permission: String, flagGranted: Boolean, uid: Int, pkg: String): PermState {
+        val checkGranted = pm.checkPermission(permission, pkg) == PackageManager.PERMISSION_GRANTED
+        val mode = AppOpsManager.permissionToOp(permission)?.let { op ->
             runCatching {
                 context.getSystemService(AppOpsManager::class.java).unsafeCheckOpNoThrow(op, uid, pkg)
-            }.getOrDefault(AppOpsManager.MODE_ALLOWED)
+            }.getOrNull()
         }
-        return granted && mode in setOf(
-            AppOpsManager.MODE_ALLOWED, AppOpsManager.MODE_FOREGROUND, AppOpsManager.MODE_DEFAULT,
+        return PermState(
+            permission,
+            AccessRules.allowedNow(permission, flagGranted, checkGranted, mode),
+            AccessRules.rawLine(flagGranted, checkGranted, mode),
         )
     }
 

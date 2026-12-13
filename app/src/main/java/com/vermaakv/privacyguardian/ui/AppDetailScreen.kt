@@ -25,6 +25,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.vermaakv.privacyguardian.data.PermState
 import com.vermaakv.privacyguardian.data.PermissionCatalog
 import com.vermaakv.privacyguardian.data.SpecialState
 import com.vermaakv.privacyguardian.data.TrackerKits
@@ -173,4 +175,20 @@ private fun DetailsTab(app: AppView) {
         Text(t("Installer named by Android", "Android के अनुसार इंस्टॉलर") + ": " +
             (r.installerPackage ?: t("none given", "कोई नहीं बताया")))
     }
+    RawPermissionsCard(r.permissions)
 }
+
+/** Android's own answers for each permission, so anyone can compare with the phone's App info page. */
+@Composable
+private fun RawPermissionsCard(perms: List<PermState>) {
+    if (perms.isEmpty()) return
+    InfoCard(t("What Android reports", "Android क्या बताता है")) {
+        Muted(t("For checking only: flag = allowed at install, check = allowed now, op = Android's switch.",
+            "केवल जाँच के लिए: flag = इंस्टॉल पर अनुमति, check = अभी अनुमति, op = Android का स्विच।"))
+        perms.forEach { p ->
+            Text(p.name.substringAfterLast('.') + ": " + p.raw, fontSize = RAW_TEXT_SP.sp)
+        }
+    }
+}
+
+private const val RAW_TEXT_SP = 12
