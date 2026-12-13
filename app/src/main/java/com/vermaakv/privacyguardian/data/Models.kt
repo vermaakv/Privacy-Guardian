@@ -54,7 +54,7 @@ enum class InstallSource(val title: Tx) {
 }
 
 /** One permission an app declares, and whether the user has allowed it right now. */
-data class PermState(val name: String, val granted: Boolean)
+data class PermState(val name: String, val granted: Boolean, val raw: String = "")
 
 /** Everything the scan learns about one installed app. Times are milliseconds since 1970 (UTC). */
 data class AppRecord(
