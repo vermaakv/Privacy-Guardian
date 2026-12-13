@@ -165,6 +165,7 @@ private fun DetailsTab(app: AppView) {
     val df = DateFormat.getDateInstance(DateFormat.MEDIUM)
     val r = app.record
     InfoCard(t("App details", "ऐप विवरण")) {
+        Text(t("Status", "स्थिति") + ": " + if (r.isEnabled) t("On", "चालू") else t("Turned off", "बंद"))
         Text(t("Version", "वर्ज़न") + ": " + r.versionName)
         Text(t("Installed on", "इंस्टॉल तारीख") + ": " + df.format(Date(r.firstInstallMs)))
         Text(t("Last updated", "आख़िरी अपडेट") + ": " + df.format(Date(r.lastUpdateMs)))

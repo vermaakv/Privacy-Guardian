@@ -12,6 +12,7 @@ object TestApps {
         defaultSms: Boolean = false,
         firstInstallMs: Long = 0L,
         versionCode: Long = 1L,
+        enabled: Boolean = true,
     ) = AppRecord(
         packageName = pkg,
         label = pkg.substringAfterLast('.'),
@@ -25,6 +26,7 @@ object TestApps {
         permissions = granted.map { PermState(it, true) } + asked.map { PermState(it, false) },
         special = special,
         isDefaultSmsApp = defaultSms,
+        isEnabled = enabled,
     )
 
     const val P = "android.permission."

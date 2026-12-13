@@ -72,6 +72,11 @@ data class AppRecord(
     val isDefaultSmsApp: Boolean = false,
     /** Package name of the installer exactly as Android reports it; null when Android gives none. */
     val installerPackage: String? = null,
+    /**
+     * False when the app is turned off (Android "Disable", or Samsung "Deep sleeping" that shows an
+     * Enable button). A turned-off app cannot run, so it cannot use any permission until turned on.
+     */
+    val isEnabled: Boolean = true,
 ) {
     val grantedNames: Set<String> get() = permissions.filter { it.granted }.map { it.name }.toSet()
     val requestedNames: Set<String> get() = permissions.map { it.name }.toSet()

@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.1 fixes, round 2 (13 Dec 2026)
+- Fix: apps that are turned off (Android "Disable", or Samsung "Deep sleeping" showing an Enable
+  button, like Ashok's PhonePe) were scored as if they could use SMS. A turned-off app cannot run,
+  so it now scores 0, shows "Turned off on this phone", and is left out of the permission counts.
+  The Details tab shows Status: On / Turned off.
+- New: ☰ side menu on Home (top left) listing every page.
+
 ## 1.1 part 1 fixes (13 Dec 2026, from Ashok's check of 1.1.21)
 - Fix: Camera, Microphone and Location showed 0 apps. For "Only while using the app" access, Android
   answers "ignored" while that app is in the background; that answer no longer counts as "not
