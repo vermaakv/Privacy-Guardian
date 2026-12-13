@@ -23,10 +23,15 @@ object RiskEngine {
     /** The phone score is the average of this many most-exposed apps, so a few bad apps are not hidden. */
     const val PHONE_SCORE_TOP_APPS = 10
 
-    fun grantedGroups(app: AppRecord): Set<PermGroup> =
+    /** Groups the app can use now; none while the app is turned off, because it cannot run. */
+    fun grantedGroups(app: AppRecord): Set<PermGroup> = if (!app.isEnabled) {
+        emptySet()
+    } else {
         app.permissions.filter { it.granted }.mapNotNull { PermissionCatalog.find(it.name)?.group }.toSet()
+    }
 
     fun findings(app: AppRecord): List<Finding> {
+        if (!app.isEnabled) return listOf(turnedOff)
         val groups = grantedGroups(app)
         val out = mutableListOf<Finding>()
         out += specialAccessFindings(app)
@@ -34,6 +39,16 @@ object RiskEngine {
         out += sourceFindings(app, groups)
         return out.sortedBy { it.level.ordinal }
     }
+
+    private val turnedOff = Finding(
+        "turned-off",
+        RiskLevel.LOW,
+        Tx("Turned off on this phone", "इस फ़ोन पर बंद है"),
+        Tx("This app cannot run, so it cannot use any access now. If you turn it on again, its " +
+            "permissions apply again; check them then.",
+            "यह ऐप चल नहीं सकता, इसलिए अभी कोई अनुमति इस्तेमाल नहीं कर सकता। दोबारा चालू करने पर इसकी " +
+                "अनुमतियाँ फिर लागू होंगी; तब इन्हें जाँचें।"),
+    )
 
     fun score(app: AppRecord): Int = score(grantedGroups(app), findings(app))
 

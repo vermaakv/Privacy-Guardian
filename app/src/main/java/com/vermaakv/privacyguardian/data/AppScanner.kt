@@ -75,6 +75,7 @@ class AppScanner(private val context: Context) {
             special = specialAccess(info.packageName, appInfo.uid, requested.toSet(), active),
             isDefaultSmsApp = info.packageName == defaultSms,
             installerPackage = installer.store,
+            isEnabled = appInfo.enabled,
         )
     }
 
