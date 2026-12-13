@@ -14,6 +14,15 @@ import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Menu
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Share
+import androidx.compose.material3.DrawerValue
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalDrawerSheet
+import androidx.compose.material3.ModalNavigationDrawer
+import androidx.compose.material3.NavigationDrawerItem
+import androidx.compose.material3.rememberDrawerState
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.launch
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
@@ -98,64 +107,109 @@ private fun MainShell(
     }
     BackHandler(enabled = current != Screen.Home) { back() }
 
-    Scaffold(
-        topBar = {
-            TopAppBar(
-                title = { Text(if (current is Screen.Detail) "" else "Privacy Guardian") },
-                navigationIcon = {
-                    if (current != Screen.Home) {
-                        IconButton(onClick = { back() }) {
-                            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = t("Back", "वापस"))
-                        }
-                    }
-                },
-                actions = { TopMenu(::open, vm::refresh) },
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = Brand.Navy,
-                    titleContentColor = Color.White,
-                    navigationIconContentColor = Color.White,
-                    actionIconContentColor = Color.White,
-                ),
-            )
-        },
-        bottomBar = {
-            NavigationBar {
-                val root = stack.first()
-                BarItem(root is Screen.Home, Icons.Filled.Home, t("Home", "होम")) { tab(Screen.Home) }
-                BarItem(root is Screen.Apps, Icons.AutoMirrored.Filled.List, t("Apps", "ऐप")) { tab(Screen.Apps()) }
-                BarItem(root is Screen.Fix, Icons.Filled.Build, t("Fix", "सुधार")) { tab(Screen.Fix) }
-                BarItem(root is Screen.Report, Icons.Filled.Share, t("Report", "रिपोर्ट")) { tab(Screen.Report) }
-                BarItem(root is Screen.More, Icons.Filled.Menu, t("More", "और")) { tab(Screen.More) }
+    val drawer = rememberDrawerState(DrawerValue.Closed)
+    val scope = rememberCoroutineScope()
+    ModalNavigationDrawer(
+        drawerState = drawer,
+        drawerContent = {
+            SideMenu { s ->
+                scope.launch { drawer.close() }
+                if (s in tabs || s is Screen.Apps) tab(s) else open(s)
             }
         },
-    ) { pad ->
-        Box(Modifier.fillMaxSize().padding(pad)) {
-            when (val s = current) {
-                Screen.Home -> HomeScreen(state, ::open, vm::refresh)
-                is Screen.Apps -> AppsScreen(state, s.filter, showSystem, ::open)
-                Screen.Fix -> FixScreen(state, settings.fixDone) { settings.fixDone = it }
-                Screen.Report -> ReportScreen(state)
-                Screen.More -> MoreScreen(::open)
-                is Screen.Detail -> AppDetailScreen(
-                    state.apps.firstOrNull { it.record.packageName == s.packageName }, speaker,
+    ) {
+        Scaffold(
+            topBar = {
+                TopAppBar(
+                    title = { Text(if (current is Screen.Detail) "" else "Privacy Guardian") },
+                    navigationIcon = {
+                        if (current != Screen.Home) {
+                            IconButton(onClick = { back() }) {
+                                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = t("Back", "वापस"))
+                            }
+                        } else {
+                            IconButton(onClick = { scope.launch { drawer.open() } }) {
+                                Icon(Icons.Filled.Menu, contentDescription = t("Menu", "मेन्यू"))
+                            }
+                        }
+                    },
+                    actions = { TopMenu(::open, vm::refresh) },
+                    colors = TopAppBarDefaults.topAppBarColors(
+                        containerColor = Brand.Navy,
+                        titleContentColor = Color.White,
+                        navigationIconContentColor = Color.White,
+                        actionIconContentColor = Color.White,
+                    ),
                 )
-                Screen.ByPermission -> ByPermissionScreen(state, ::open)
-                is Screen.GroupApps -> GroupAppsScreen(state, s.group, ::open)
-                Screen.Danger -> DangerScreen(state, ::open)
-                Screen.Trackers -> TrackersScreen(state)
-                Screen.Unused -> UnusedScreen(state, ::open)
-                Screen.Changes -> ChangesScreen(state, ::open)
-                Screen.Help -> HelpScreen()
-                Screen.Settings -> SettingsScreen(
-                    language, setLanguage, simple, setSimple,
-                    alerts, { alerts = it; settings.alertsOn = it; GuardWorker.schedule(ctx, it) },
-                    weekly, { weekly = it; settings.weeklySummaryOn = it },
-                    showSystem, { showSystem = it; settings.showSystemApps = it },
-                )
+            },
+            bottomBar = {
+                NavigationBar {
+                    val root = stack.first()
+                    BarItem(root is Screen.Home, Icons.Filled.Home, t("Home", "होम")) { tab(Screen.Home) }
+                    BarItem(root is Screen.Apps, Icons.AutoMirrored.Filled.List, t("Apps", "ऐप")) { tab(Screen.Apps()) }
+                    BarItem(root is Screen.Fix, Icons.Filled.Build, t("Fix", "सुधार")) { tab(Screen.Fix) }
+                    BarItem(root is Screen.Report, Icons.Filled.Share, t("Report", "रिपोर्ट")) { tab(Screen.Report) }
+                    BarItem(root is Screen.More, Icons.Filled.Menu, t("More", "और")) { tab(Screen.More) }
+                }
+            },
+        ) { pad ->
+            Box(Modifier.fillMaxSize().padding(pad)) {
+                when (val s = current) {
+                    Screen.Home -> HomeScreen(state, ::open, vm::refresh)
+                    is Screen.Apps -> AppsScreen(state, s.filter, showSystem, ::open)
+                    Screen.Fix -> FixScreen(state, settings.fixDone) { settings.fixDone = it }
+                    Screen.Report -> ReportScreen(state)
+                    Screen.More -> MoreScreen(::open)
+                    is Screen.Detail -> AppDetailScreen(
+                        state.apps.firstOrNull { it.record.packageName == s.packageName }, speaker,
+                    )
+                    Screen.ByPermission -> ByPermissionScreen(state, ::open)
+                    is Screen.GroupApps -> GroupAppsScreen(state, s.group, ::open)
+                    Screen.Danger -> DangerScreen(state, ::open)
+                    Screen.Trackers -> TrackersScreen(state)
+                    Screen.Unused -> UnusedScreen(state, ::open)
+                    Screen.Changes -> ChangesScreen(state, ::open)
+                    Screen.Help -> HelpScreen()
+                    Screen.Settings -> SettingsScreen(
+                        language, setLanguage, simple, setSimple,
+                        alerts, { alerts = it; settings.alertsOn = it; GuardWorker.schedule(ctx, it) },
+                        weekly, { weekly = it; settings.weeklySummaryOn = it },
+                        showSystem, { showSystem = it; settings.showSystemApps = it },
+                    )
+                }
             }
         }
     }
 }
+
+/** Pages that sit on the bottom bar; the side menu opens them as a fresh tab. */
+private val tabs = setOf(Screen.Home, Screen.Fix, Screen.Report, Screen.More)
+
+/** The ☰ side menu on Home: every page, in the order a new user would look at them. */
+@Composable
+private fun SideMenu(go: (Screen) -> Unit) {
+    val pages = listOf(
+        Screen.Home to t("Home", "होम"),
+        Screen.Apps() to t("All apps", "सभी ऐप"),
+        Screen.ByPermission to t("Permissions by type", "अनुमति के अनुसार"),
+        Screen.Danger to t("Danger alerts", "ख़तरे की चेतावनी"),
+        Screen.Fix to t("Fix list", "सुधार सूची"),
+        Screen.Unused to t("Allowed but not used", "अनुमति है पर इस्तेमाल नहीं"),
+        Screen.Trackers to t("Tracking kits", "ट्रैकिंग किट"),
+        Screen.Changes to t("What changed", "क्या बदला"),
+        Screen.Report to t("Report and share", "रिपोर्ट और शेयर"),
+        Screen.Help to t("Help and safety", "मदद और सुरक्षा"),
+        Screen.Settings to t("Settings", "सेटिंग्स"),
+    )
+    ModalDrawerSheet {
+        Text("Privacy Guardian", Modifier.padding(SIDE_MENU_PAD), style = MaterialTheme.typography.titleLarge)
+        pages.forEach { (screen, label) ->
+            NavigationDrawerItem(label = { Text(label) }, selected = false, onClick = { go(screen) })
+        }
+    }
+}
+
+private val SIDE_MENU_PAD = 16.dp
 
 /** The ⋮ menu on every page: quick ways to the pages that are not on the bottom bar. */
 @Composable
