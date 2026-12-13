@@ -19,10 +19,35 @@ object InstallSources {
         "com.motorola.ccc.ota",
     )
 
-    fun classify(installer: String?, isSystem: Boolean): InstallSource = when {
+    /** Tools that copy apps from an old phone; the apps themselves came from a store on that phone. */
+    private val restoreTools = setOf(
+        "com.sec.android.easyMover",           // Samsung Smart Switch
+        "com.google.android.apps.restore",    // Google backup and restore
+    )
+
+    /** Android's own "install from a file" screens: an app installed through them was side-loaded. */
+    private val fileInstallers = setOf(
+        "com.google.android.packageinstaller",
+        "com.android.packageinstaller",
+        "com.samsung.android.packageinstaller",
+    )
+
+    /**
+     * [makerSigned]: signed with the same digital key as an app that came with the phone. Nobody else can
+     * sign with that key, so such an app is from the phone's maker (or Google), even when Android names no
+     * store. It is ignored when the app was installed from a file or by another app ([startedByOtherApp]).
+     */
+    fun classify(
+        installer: String?,
+        isSystem: Boolean,
+        makerSigned: Boolean = false,
+        startedByOtherApp: Boolean = false,
+    ): InstallSource = when {
         installer == PLAY -> InstallSource.PLAY_STORE
         installer in otherStores -> InstallSource.OTHER_STORE
+        installer in restoreTools -> InstallSource.RESTORED
         isSystem -> InstallSource.PREINSTALLED
+        makerSigned && installer !in fileInstallers && !startedByOtherApp -> InstallSource.MAKER_SIGNED
         else -> InstallSource.OUTSIDE_STORE
     }
 }

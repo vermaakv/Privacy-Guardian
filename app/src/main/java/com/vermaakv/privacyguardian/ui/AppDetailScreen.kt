@@ -135,8 +135,8 @@ private fun PermissionsTab(app: AppView) {
         app.record.special.forEach { (access, state) ->
             InfoCard(t(access.title), accent = if (state == SpecialState.ON) Brand.HighRed else Brand.MediumAmber) {
                 Text(t(access.realLife))
-                Muted(if (state == SpecialState.ON) t("Switched on", "चालू है") else t("Asks for it (may be off)",
-                    "माँगता है (बंद भी हो सकता है)"))
+                Muted(if (state == SpecialState.ON) t("Switched on", "चालू है") else t("Can ask for it (off now)",
+                    "माँग सकता है (अभी बंद)"))
             }
         }
     }
@@ -170,5 +170,7 @@ private fun DetailsTab(app: AppView) {
             (app.lastUsedMs?.takeIf { it > 0 }?.let { df.format(Date(it)) } ?: t("needs Usage access",
                 "उपयोग की अनुमति चाहिए")))
         Text(t("Package", "पैकेज") + ": " + r.packageName)
+        Text(t("Installer named by Android", "Android के अनुसार इंस्टॉलर") + ": " +
+            (r.installerPackage ?: t("none given", "कोई नहीं बताया")))
     }
 }
