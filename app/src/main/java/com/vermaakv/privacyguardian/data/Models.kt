@@ -38,7 +38,7 @@ enum class SpecialAccess(val title: Tx, val realLife: Tx) {
     ),
 }
 
-/** ON = Android confirms it is switched on. ASKS = the app declares it; it may be on or off. */
+/** ON = Android confirms it is switched on now. ASKS = the app can ask for it, but it is off now. */
 enum class SpecialState { ON, ASKS }
 
 /** Where an app came from. Apps from outside an app store are the common route for fraud apps in India. */
@@ -46,6 +46,9 @@ enum class InstallSource(val title: Tx) {
     PLAY_STORE(Tx("Google Play Store", "गूगल प्ले स्टोर")),
     OTHER_STORE(Tx("Phone maker's app store", "फ़ोन कंपनी का ऐप स्टोर")),
     PREINSTALLED(Tx("Came with the phone", "फ़ोन के साथ आया")),
+    MAKER_SIGNED(Tx("From your phone's maker (same digital key as its built-in apps)",
+        "फ़ोन कंपनी से (बिल्ट-इन ऐप्स जैसी ही डिजिटल चाबी)")),
+    RESTORED(Tx("Copied from your old phone", "पुराने फ़ोन से कॉपी किया गया")),
     OUTSIDE_STORE(Tx("Outside any app store (link, file or WhatsApp)",
         "किसी ऐप स्टोर से नहीं (लिंक, फ़ाइल या व्हाट्सऐप)")),
 }
@@ -67,6 +70,8 @@ data class AppRecord(
     val permissions: List<PermState>,
     val special: Map<SpecialAccess, SpecialState>,
     val isDefaultSmsApp: Boolean = false,
+    /** Package name of the installer exactly as Android reports it; null when Android gives none. */
+    val installerPackage: String? = null,
 ) {
     val grantedNames: Set<String> get() = permissions.filter { it.granted }.map { it.name }.toSet()
     val requestedNames: Set<String> get() = permissions.map { it.name }.toSet()

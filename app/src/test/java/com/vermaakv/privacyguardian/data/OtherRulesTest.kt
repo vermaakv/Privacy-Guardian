@@ -18,6 +18,18 @@ class OtherRulesTest {
         assertEquals(InstallSource.OUTSIDE_STORE, InstallSources.classify("com.google.android.packageinstaller", false))
     }
 
+    /** Bug 7 Dec: Samsung Notes, Calculator etc. were shown as "Not from an app store". */
+    @Test
+    fun makerSignedAndRestoredApps() {
+        assertEquals(InstallSource.MAKER_SIGNED, InstallSources.classify(null, false, makerSigned = true))
+        assertEquals(InstallSource.RESTORED, InstallSources.classify("com.sec.android.easyMover", false))
+        // A file install or one started by another app is never trusted on the key alone.
+        assertEquals(InstallSource.OUTSIDE_STORE,
+            InstallSources.classify("com.google.android.packageinstaller", false, makerSigned = true))
+        assertEquals(InstallSource.OUTSIDE_STORE,
+            InstallSources.classify(null, false, makerSigned = true, startedByOtherApp = true))
+    }
+
     @Test
     fun snapshotRoundTrip() {
         val snaps = listOf(AppSnap("a.b", 3, setOf(P + "CAMERA", P + "READ_SMS")), AppSnap("c.d", 1, emptySet()))

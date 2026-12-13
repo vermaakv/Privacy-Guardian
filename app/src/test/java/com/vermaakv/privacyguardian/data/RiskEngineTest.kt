@@ -41,7 +41,7 @@ class RiskEngineTest {
     fun accessibilityFromOutsideStoreIsHighWithFraudNote() {
         val a = app(
             source = InstallSource.OUTSIDE_STORE,
-            special = mapOf(SpecialAccess.ACCESSIBILITY to SpecialState.ASKS),
+            special = mapOf(SpecialAccess.ACCESSIBILITY to SpecialState.ON),
         )
         val f = RiskEngine.findings(a).first { it.id == "special-ACCESSIBILITY" }
         assertEquals(RiskLevel.HIGH, f.level)
@@ -103,5 +103,30 @@ class RiskEngineTest {
         PermissionCatalog.all.forEach { assertFalse(it.line.en.isBlank() || it.line.hi.isBlank()) }
         PermGroup.entries.forEach { assertFalse(it.title.hi.isBlank() || it.realLife.hi.isBlank()) }
         SpecialAccess.entries.forEach { assertFalse(it.title.hi.isBlank() || it.realLife.hi.isBlank()) }
+    }
+
+    @Test
+    fun sideLoadedAccessibilityThatIsOffIsStillAWarning() {
+        val a = app(
+            source = InstallSource.OUTSIDE_STORE,
+            special = mapOf(SpecialAccess.ACCESSIBILITY to SpecialState.ASKS),
+        )
+        assertEquals(RiskLevel.MEDIUM, RiskEngine.findings(a).first { it.id == "special-ACCESSIBILITY" }.level)
+    }
+
+    /** Bug 8 Dec: access that is off now (for example "Display over other apps") raised the score. */
+    @Test
+    fun accessThatIsOffNowAddsNothingToTheScore() {
+        val a = app(special = mapOf(SpecialAccess.DISPLAY_OVER_APPS to SpecialState.ASKS))
+        assertEquals(RiskLevel.LOW, RiskEngine.findings(a).first().level)
+        assertEquals(0, RiskEngine.score(a))
+    }
+
+    /** Bug 8 Dec: PhonePe / GPay asked for SMS at install, Android removed it ("Deep sleeping"). */
+    @Test
+    fun smsThatIsNotAllowedNowGivesNoSmsWarning() {
+        val a = app(granted = emptyList(), asked = listOf(P + "READ_SMS", P + "RECEIVE_SMS"))
+        assertTrue(RiskEngine.findings(a).none { it.id == "sms-otp" })
+        assertEquals(0, RiskEngine.score(a))
     }
 }
