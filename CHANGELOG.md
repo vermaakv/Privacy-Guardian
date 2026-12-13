@@ -1,5 +1,18 @@
 # Changelog
 
+## 1.1 part 1 fixes (13 Dec 2026, from Ashok's check of 1.1.21)
+- Fix: Camera, Microphone and Location showed 0 apps. For "Only while using the app" access, Android
+  answers "ignored" while that app is in the background; that answer no longer counts as "not
+  allowed" for those permissions (AccessRules, with tests).
+- New: every page has a top bar with a back arrow (except Home) and a ⋮ menu: Check again,
+  Permissions by type, Danger alerts, What changed, Help and safety, Settings. Back from the first
+  page of a tab goes to Home.
+- New: Details tab card "What Android reports" shows, for each permission, Android's own three
+  answers (install flag, live check, app-op switch), so a finding can be compared with App info.
+- Fix: "What changed" was blank when nothing changed; it now says so.
+- Fix: "1 apps" now reads "1 app"; the Home chart label no longer cuts off "Photos, videos…";
+  Settings › About names what is really coming next.
+
 ## 1.1 part 1 (13 Dec 2026)
 - Fix: risk scores now count only what Android allows right now. Apps whose access Android removed
   (for example PhonePe and GPay in "Deep sleeping") no longer show "Can read your SMS and bank OTPs".

@@ -27,3 +27,8 @@ fun t(tx: Tx): String = tx.get(LocalHindi.current)
 @Composable
 @ReadOnlyComposable
 fun t(en: String, hi: String): String = if (LocalHindi.current) hi else en
+
+/** "1 app", "5 apps" (Hindi uses ऐप for both). */
+@Composable
+@ReadOnlyComposable
+fun appCount(n: Int): String = t(if (n == 1) "1 app" else "$n apps", "$n ऐप")

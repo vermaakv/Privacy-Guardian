@@ -155,8 +155,8 @@ fun SettingsScreen(
             Text("Privacy Guardian ${BuildConfigInfo.versionName(ctx)}")
             Text(t("No internet permission: nothing about your phone leaves it.",
                 "इंटरनेट की अनुमति नहीं: आपके फ़ोन की कोई जानकारी बाहर नहीं जाती।"))
-            Muted(t("Coming next: Network Watch (which websites each app talks to), then Privacy Advisor answers.",
-                "आगे आ रहा है: नेटवर्क वॉच (हर ऐप किन वेबसाइट से बात करता है), फिर प्राइवेसी सलाहकार।"))
+            Muted(t("Coming next: a Permissions page where you can see and change each permission app by app.",
+                "आगे आ रहा है: अनुमतियों का पेज, जहाँ हर अनुमति ऐप के अनुसार देखकर बदल सकेंगे।"))
         }
     }
 }

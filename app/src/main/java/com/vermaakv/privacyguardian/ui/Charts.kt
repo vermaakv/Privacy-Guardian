@@ -41,7 +41,7 @@ fun ReachChart(state: GuardState, open: (Screen) -> Unit) {
             ) {
                 Text(
                     t(group.title), Modifier.width(LABEL_WIDTH),
-                    style = MaterialTheme.typography.bodySmall, maxLines = 1,
+                    style = MaterialTheme.typography.bodySmall, maxLines = 2,
                 )
                 Box(Modifier.weight(1f).height(16.dp)) {
                     Box(
