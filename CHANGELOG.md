@@ -19,8 +19,8 @@
 - New: six quick tiles below the score on Home. Fix: Home showed "0 / Low risk" while the first scan
   was running; it now says "Checking your apps…".
 - Fix: About and onboarding texts no longer say "no internet"; About no longer promises the Permissions page.
-- Libraries: Compose BOM 2026.12.00, WorkManager 2.12.0, coroutines 1.11.0, AGP 9.5.3, Compose
-  plugin 2.5.0 (the 5 Dependabot updates), plus Google code scanner 16.1.0. Version 1.2.<build>.
+- Libraries: WorkManager 2.12.0, coroutines 1.11.0, AGP 9.5.3, Compose
+  plugin 2.5.0 (4 of the 5 Dependabot updates; Compose BOM 2026.12 held: it needs compileSdk 37.1), plus Google code scanner 16.1.0. Version 1.2.<build>.
 - Internet and network-state permissions added (internet only for the opt-in check); cleartext traffic off.
 - Tests: link check, password hash/reply parsing, 2-step guide list, security-update age, Wi-Fi type,
   requested-vs-allowed permissions (57 JVM tests in total).
