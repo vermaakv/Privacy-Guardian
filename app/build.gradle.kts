@@ -58,6 +58,10 @@ android {
             )
         }
     }
+    // The app speaks English and Hindi only: drop the other languages' texts that libraries bring along.
+    androidResources {
+        localeFilters += listOf("en", "hi")
+    }
     // Dependency list block is only read by Google Play; the APK is shared directly.
     dependenciesInfo {
         includeInApk = false
