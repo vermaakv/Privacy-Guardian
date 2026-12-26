@@ -51,6 +51,9 @@ android {
 
     // Small, safe size trims (R8 stays off, see above): leave out files the app never reads at run time.
     packaging {
+        // Store the code compressed inside the APK (Android 9+ otherwise keeps it uncompressed):
+        // a much smaller download, same app once installed.
+        dex { useLegacyPackaging = true }
         resources {
             excludes += setOf(
                 "META-INF/*.version", "META-INF/*.kotlin_module", "META-INF/LICENSE*", "META-INF/NOTICE*",
