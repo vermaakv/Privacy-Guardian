@@ -29,44 +29,79 @@ import com.vermaakv.privacyguardian.data.TrackerKits
 private val listPadding = Modifier.fillMaxSize().padding(horizontal = 12.dp)
 private val gap = Arrangement.spacedBy(8.dp)
 
-/** "Camera: 17 apps" — each permission group with how many apps are allowed it. */
+/** "Camera: 17 of 40 apps" — each permission group with how many apps are allowed it and how many ask. */
 @Composable
 fun ByPermissionScreen(state: GuardState, open: (Screen) -> Unit) {
     val counts = PermGroup.entries.associateWith { g ->
-        state.userApps.count { g in RiskEngine.grantedGroups(it.record) }
+        state.userApps.count { g in RiskEngine.grantedGroups(it.record) } to
+            state.userApps.count { g in it.record.requestedGroups }
     }
     LazyColumn(listPadding, verticalArrangement = gap) {
         item {
-            SectionTitle(t("Permissions by type", "अनुमति के अनुसार"))
+            SectionTitle(t("Permissions", "अनुमतियाँ"))
+            Muted(t("Tap a permission to see every app that asks for it, and switch it on or off in " +
+                "Android's settings.",
+                "कोई अनुमति दबाएँ: उसे माँगने वाले सभी ऐप दिखेंगे, और आप Android की सेटिंग में " +
+                    "उसे चालू या बंद कर सकते हैं।"))
             PermissionManagerButton()
         }
         items(PermGroup.entries.filter { it != PermGroup.NOTIFICATIONS }) { g ->
+            val (allowed, asking) = counts[g] ?: (0 to 0)
             Card(Modifier.fillMaxWidth().clickable { open(Screen.GroupApps(g)) }) {
                 Row(Modifier.fillMaxWidth().padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
                     androidx.compose.foundation.layout.Column(Modifier.weight(1f)) {
                         Text(t(g.title), fontWeight = FontWeight.SemiBold)
                         Muted(t(g.realLife))
                     }
-                    Text(appCount(counts[g] ?: 0), fontWeight = FontWeight.Bold)
+                    androidx.compose.foundation.layout.Column(horizontalAlignment = Alignment.End) {
+                        Text(t("$allowed allowed", "$allowed को अनुमति"), fontWeight = FontWeight.Bold)
+                        Muted(t("$asking ask", "$asking माँगते हैं"))
+                    }
                 }
             }
         }
     }
 }
 
+/**
+ * Every app that asks for [group], with a switch showing Allowed / Not allowed. Android does not let one
+ * app change another's permissions, so the switch opens that app's Android page; the list re-checks on return.
+ */
 @Composable
 fun GroupAppsScreen(state: GuardState, group: PermGroup, open: (Screen) -> Unit) {
-    val apps = state.userApps.filter { group in RiskEngine.grantedGroups(it.record) }
+    val ctx = LocalContext.current
+    val asking = state.userApps.filter { group in it.record.requestedGroups }
+        .sortedByDescending { group in RiskEngine.grantedGroups(it.record) }
+    val allowedCount = asking.count { group in RiskEngine.grantedGroups(it.record) }
     LazyColumn(listPadding, verticalArrangement = gap) {
         item {
             SectionTitle(t(group.title))
-            Muted(t("Apps allowed this: ", "जिन ऐप को यह अनुमति है: ") + apps.size)
+            Muted(t("$allowedCount of ${asking.size} apps that ask are allowed this.",
+                "माँगने वाले ${asking.size} में से $allowedCount ऐप को यह अनुमति है।"))
+            Muted(t("The switch opens the app's Android page, where you decide. Come back and the list updates.",
+                "स्विच ऐप का Android पेज खोलता है, वहाँ आप तय करें। वापस आने पर सूची अपडेट हो जाती है।"))
             PermissionManagerButton()
         }
-        items(apps, key = { it.record.packageName }) { app ->
-            AppRow(app) { open(Screen.Detail(app.record.packageName)) }
-            ChangePermissionsButton(app.record.packageName, Modifier.padding(bottom = 6.dp))
+        items(asking, key = { it.record.packageName }) { app ->
+            val allowed = group in RiskEngine.grantedGroups(app.record)
+            Card(Modifier.fillMaxWidth()) {
+                Row(Modifier.fillMaxWidth().padding(10.dp), verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    AppIcon(app.record.packageName)
+                    androidx.compose.foundation.layout.Column(
+                        Modifier.weight(1f).clickable { open(Screen.Detail(app.record.packageName)) },
+                    ) {
+                        Text(app.record.label, fontWeight = FontWeight.SemiBold)
+                        Text(if (allowed) t("Allowed", "अनुमति है") else t("Not allowed", "अनुमति नहीं"),
+                            color = if (allowed) Brand.HighRed else Brand.LowGreen,
+                            style = MaterialTheme.typography.bodySmall)
+                    }
+                    androidx.compose.material3.Switch(checked = allowed,
+                        onCheckedChange = { Actions.appSettings(ctx, app.record.packageName) })
+                }
+            }
         }
+        if (asking.isEmpty()) item { Text(t("No app asks for this.", "कोई ऐप यह नहीं माँगता।")) }
     }
 }
 

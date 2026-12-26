@@ -24,8 +24,8 @@ val LIMITS = listOf(
         "यह नहीं देख सकता कि किसी ऐप ने असल में क्या लिया या भेजा: Android और एन्क्रिप्शन इसे निजी रखते हैं।"),
     Tx("It never changes another app. You decide in Android's own settings.",
         "यह किसी दूसरे ऐप को कभी नहीं बदलता। फ़ैसला आप Android की अपनी सेटिंग में करते हैं।"),
-    Tx("Everything stays on your phone. The app has no internet permission.",
-        "सब कुछ आपके फ़ोन में ही रहता है। इस ऐप के पास इंटरनेट की अनुमति नहीं है।"),
+    Tx("Everything about your phone stays on it. Online checks are off unless you switch them on.",
+        "आपके फ़ोन की हर जानकारी फ़ोन में ही रहती है। ऑनलाइन जाँच तभी, जब आप उसे चालू करें।"),
 )
 
 /** The three onboarding pages. */

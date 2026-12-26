@@ -16,7 +16,7 @@ android {
         // Every GitHub build gets a higher number, so each new APK installs over the old one.
         val build = System.getenv("GITHUB_RUN_NUMBER")?.toIntOrNull() ?: 0
         versionCode = 100 + build
-        versionName = "1.1.$build"
+        versionName = "1.2.$build"
     }
 
     // One fixed signing key (kept in GitHub Secrets, never in the code) so updates install over
@@ -48,6 +48,28 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
     buildFeatures { compose = true }
+
+    // Small, safe size trims (R8 stays off, see above): leave out files the app never reads at run time.
+    packaging {
+        // Store the code compressed inside the APK (Android 9+ otherwise keeps it uncompressed):
+        // a much smaller download, same app once installed.
+        dex { useLegacyPackaging = true }
+        resources {
+            excludes += setOf(
+                "META-INF/*.version", "META-INF/*.kotlin_module", "META-INF/LICENSE*", "META-INF/NOTICE*",
+                "DebugProbesKt.bin", "META-INF/com/android/build/gradle/*",
+            )
+        }
+    }
+    // The app speaks English and Hindi only: drop the other languages' texts that libraries bring along.
+    androidResources {
+        localeFilters += listOf("en", "hi")
+    }
+    // Dependency list block is only read by Google Play; the APK is shared directly.
+    dependenciesInfo {
+        includeInApk = false
+        includeInBundle = false
+    }
 
     // SOP: lint must pass. Any NEW issue stops the build.
     lint {
@@ -83,8 +105,10 @@ dependencies {
     implementation("androidx.activity:activity-compose:1.9.3")
     implementation("androidx.lifecycle:lifecycle-runtime-ktx:2.8.7")
     implementation("androidx.lifecycle:lifecycle-viewmodel-compose:2.8.7")
-    implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.8.1")
-    implementation("androidx.work:work-runtime-ktx:2.9.1")
+    implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.11.0")
+    implementation("androidx.work:work-runtime-ktx:2.12.0")
+    // Google's own QR scanner (runs inside Play services, needs no camera permission) for Link check.
+    implementation("com.google.android.gms:play-services-code-scanner:16.1.0")
     debugImplementation("androidx.compose.ui:ui-tooling")
     testImplementation("junit:junit:4.13.2")
 }
