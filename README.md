@@ -1,7 +1,7 @@
 # Privacy Guardian
 
 An Android app that shows ordinary people what their apps **can** access, and warns them about risky
-apps, in English and Hindi. Everything is worked out on the phone; the app has no internet permission.
+apps, in English and Hindi. Everything is worked out on the phone; internet is used only for the opt-in password leak check (off by default).
 
 ## What version 1.0 does
 - Exposure score (0 to 100) for the phone and for every app, with how it is worked out.

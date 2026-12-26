@@ -33,6 +33,12 @@ object Actions {
     /** Opens one of Android's own settings pages, for example [Settings.ACTION_ACCESSIBILITY_SETTINGS]. */
     fun androidPage(ctx: Context, action: String) = start(ctx, Intent(action))
 
+    /** Opens another installed app's start screen, so the user can follow a 2-step guide inside it. */
+    fun openApp(ctx: Context, pkg: String) {
+        val launch = ctx.packageManager.getLaunchIntentForPackage(pkg)
+        if (launch == null) appSettings(ctx, pkg) else start(ctx, launch)
+    }
+
     /** Opens the phone dialler with the number typed in; the user presses call. */
     fun dial(ctx: Context, number: String) = start(ctx, Intent(Intent.ACTION_DIAL, Uri.parse("tel:$number")))
 

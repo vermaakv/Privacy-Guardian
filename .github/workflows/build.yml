@@ -33,9 +33,9 @@ jobs:
           if [ -n "$KEY_P1" ] && [ -n "$KEY_P2" ] && [ -n "$KEY_P3" ]; then
             # Remove spaces, line breaks and the "-----" marker lines that can come with a phone copy-paste
             CLEAN=$(printf '%s' "$KEYSTORE_B64" | tr -cd 'A-Za-z0-9+/=')
-            echo "Key text length: raw ${#KEYSTORE_B64}, cleaned ${#CLEAN} (expected about 1580)"
+            echo "Key text length: raw ${#KEYSTORE_B64}, cleaned ${#CLEAN} (expected about 1420-1580)"
             if ! printf '%s' "$CLEAN" | base64 -d > "$RUNNER_TEMP/guardian.jks" 2>/dev/null; then
-              echo "::error::the signing key is incomplete or has extra text (length ${#CLEAN}, expected about 1580). Re-paste PG_KEY_PART1, PART2 and PART3."
+              echo "::error::the signing key is incomplete or has extra text (length ${#CLEAN}, expected about 1420-1580). Re-paste PG_KEY_PART1, PART2 and PART3."
               exit 1
             fi
             PW=$(printf '%s' "$PG_KEY_PASSWORD" | tr -d ' \r\n\t')
@@ -74,12 +74,12 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          TAG="v1.1.${GITHUB_RUN_NUMBER}"
+          TAG="v1.2.${GITHUB_RUN_NUMBER}"
           NOTES="Privacy Guardian ${TAG} - install over the previous version (your settings stay). Built from ${GITHUB_SHA::7}."
           gh release create "$TAG" out/PrivacyGuardian.apk --title "Privacy Guardian ${TAG}" --notes "$NOTES" --target "$GITHUB_SHA" --latest
       - uses: actions/upload-artifact@v7
         continue-on-error: true   # storage can be full; the APK is in the GitHub Release
         with:
-          name: PrivacyGuardian-1.1.${{ github.run_number }}
+          name: PrivacyGuardian-1.2.${{ github.run_number }}
           path: out/*.apk
           retention-days: 30

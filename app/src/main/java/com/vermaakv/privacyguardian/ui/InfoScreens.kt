@@ -153,10 +153,10 @@ fun SettingsScreen(
         }
         InfoCard(t("About", "जानकारी")) {
             Text("Privacy Guardian ${BuildConfigInfo.versionName(ctx)}")
-            Text(t("No internet permission: nothing about your phone leaves it.",
-                "इंटरनेट की अनुमति नहीं: आपके फ़ोन की कोई जानकारी बाहर नहीं जाती।"))
-            Muted(t("Coming next: a Permissions page where you can see and change each permission app by app.",
-                "आगे आ रहा है: अनुमतियों का पेज, जहाँ हर अनुमति ऐप के अनुसार देखकर बदल सकेंगे।"))
+            Text(t("Nothing about your phone or apps leaves it. Internet is used only if you switch on the " +
+                "password leak check, and then only a 5-letter code is sent.",
+                "आपके फ़ोन या ऐप की कोई जानकारी बाहर नहीं जाती। इंटरनेट केवल तब, जब आप पासवर्ड लीक जाँच " +
+                    "चालू करें, और तब भी केवल 5 अक्षर का कोड जाता है।"))
         }
     }
 }
@@ -180,8 +180,15 @@ fun MoreScreen(open: (Screen) -> Unit) {
     Column(pagePadding.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         SectionTitle(t("More", "और"))
         listOf(
+            Screen.Report to t("Report and share", "रिपोर्ट और शेयर"),
+            Screen.SecurePhone to t("Secure your phone", "अपना फ़ोन सुरक्षित करें"),
+            Screen.TwoStep to t("Protect your accounts with 2-step verification",
+                "2-step वेरिफ़िकेशन से अपने अकाउंट सुरक्षित करें"),
+            Screen.LinkCheck() to t("Link and QR check", "लिंक और QR जाँच"),
+            Screen.Breach to t("Leak check (email, password)", "लीक जाँच (ईमेल, पासवर्ड)"),
+            Screen.OtpSafety to t("OTP safety", "OTP सुरक्षा"),
+            Screen.Wifi to t("Wi-Fi safety", "वाई-फ़ाई सुरक्षा"),
             Screen.Danger to t("Danger alerts", "ख़तरे की चेतावनी"),
-            Screen.ByPermission to t("Permissions by type", "अनुमति के अनुसार"),
             Screen.Trackers to t("Tracking kits", "ट्रैकिंग किट"),
             Screen.Unused to t("Allowed but not used", "अनुमति है पर इस्तेमाल नहीं"),
             Screen.Changes to t("What changed", "क्या बदला"),
