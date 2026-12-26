@@ -8,7 +8,7 @@ import java.io.IOException
 
 /**
  * Keeps the reason of the last crash in the app's private folder, so the next start can show it
- * and the user can choose to send a screenshot. Nothing is uploaded: the app has no internet.
+ * and the user can choose to send a screenshot. Nothing is uploaded: crash notes never leave the phone.
  */
 object CrashLog {
     private const val FILE_NAME = "last_crash.txt"

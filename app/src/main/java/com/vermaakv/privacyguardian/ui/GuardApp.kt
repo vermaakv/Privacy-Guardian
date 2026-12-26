@@ -11,9 +11,9 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.List
 import androidx.compose.material.icons.filled.Build
 import androidx.compose.material.icons.filled.Home
+import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Menu
 import androidx.compose.material.icons.filled.MoreVert
-import androidx.compose.material.icons.filled.Share
 import androidx.compose.material3.DrawerValue
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalDrawerSheet
@@ -94,6 +94,8 @@ private fun MainShell(
     var alerts by remember { mutableStateOf(settings.alertsOn) }
     var weekly by remember { mutableStateOf(settings.weeklySummaryOn) }
     var showSystem by remember { mutableStateOf(settings.showSystemApps) }
+    var twoStepDone by remember { mutableStateOf(settings.twoStepDone) }
+    var online by remember { mutableStateOf(settings.onlineChecks) }
     val ctx = LocalContext.current
     val current = stack.last()
     fun open(s: Screen) = stack.add(s)
@@ -148,7 +150,9 @@ private fun MainShell(
                     BarItem(root is Screen.Home, Icons.Filled.Home, t("Home", "होम")) { tab(Screen.Home) }
                     BarItem(root is Screen.Apps, Icons.AutoMirrored.Filled.List, t("Apps", "ऐप")) { tab(Screen.Apps()) }
                     BarItem(root is Screen.Fix, Icons.Filled.Build, t("Fix", "सुधार")) { tab(Screen.Fix) }
-                    BarItem(root is Screen.Report, Icons.Filled.Share, t("Report", "रिपोर्ट")) { tab(Screen.Report) }
+                    BarItem(root is Screen.ByPermission, Icons.Filled.Lock, t("Permissions", "अनुमतियाँ")) {
+                        tab(Screen.ByPermission)
+                    }
                     BarItem(root is Screen.More, Icons.Filled.Menu, t("More", "और")) { tab(Screen.More) }
                 }
             },
@@ -170,6 +174,16 @@ private fun MainShell(
                     Screen.Unused -> UnusedScreen(state, ::open)
                     Screen.Changes -> ChangesScreen(state, ::open)
                     Screen.Help -> HelpScreen()
+                    Screen.TwoStep -> TwoStepScreen(state, twoStepDone, ::open)
+                    is Screen.TwoStepGuide -> TwoStepGuideScreen(s.id, state, twoStepDone) {
+                        twoStepDone = it
+                        settings.twoStepDone = it
+                    }
+                    Screen.SecurePhone -> SecurePhoneScreen(state, ::open)
+                    Screen.OtpSafety -> OtpSafetyScreen(state, ::open)
+                    Screen.Wifi -> WifiScreen()
+                    is Screen.LinkCheck -> LinkCheckScreen(s.link)
+                    Screen.Breach -> BreachScreen(online) { online = it; settings.onlineChecks = it }
                     Screen.Settings -> SettingsScreen(
                         language, setLanguage, simple, setSimple,
                         alerts, { alerts = it; settings.alertsOn = it; GuardWorker.schedule(ctx, it) },
@@ -183,7 +197,7 @@ private fun MainShell(
 }
 
 /** Pages that sit on the bottom bar; the side menu opens them as a fresh tab. */
-private val tabs = setOf(Screen.Home, Screen.Fix, Screen.Report, Screen.More)
+private val tabs = setOf(Screen.Home, Screen.Fix, Screen.ByPermission, Screen.More)
 
 /** The ☰ side menu on Home: every page, in the order a new user would look at them. */
 @Composable
@@ -191,7 +205,14 @@ private fun SideMenu(go: (Screen) -> Unit) {
     val pages = listOf(
         Screen.Home to t("Home", "होम"),
         Screen.Apps() to t("All apps", "सभी ऐप"),
-        Screen.ByPermission to t("Permissions by type", "अनुमति के अनुसार"),
+        Screen.ByPermission to t("Permissions", "अनुमतियाँ"),
+        Screen.SecurePhone to t("Secure your phone", "अपना फ़ोन सुरक्षित करें"),
+        Screen.TwoStep to t("Protect your accounts with 2-step verification",
+            "2-step वेरिफ़िकेशन से अपने अकाउंट सुरक्षित करें"),
+        Screen.LinkCheck() to t("Link and QR check", "लिंक और QR जाँच"),
+        Screen.Breach to t("Leak check", "लीक जाँच"),
+        Screen.OtpSafety to t("OTP safety", "OTP सुरक्षा"),
+        Screen.Wifi to t("Wi-Fi safety", "वाई-फ़ाई सुरक्षा"),
         Screen.Danger to t("Danger alerts", "ख़तरे की चेतावनी"),
         Screen.Fix to t("Fix list", "सुधार सूची"),
         Screen.Unused to t("Allowed but not used", "अनुमति है पर इस्तेमाल नहीं"),
@@ -224,8 +245,8 @@ private fun TopMenu(open: (Screen) -> Unit, checkAgain: () -> Unit) {
             action()
         }
         DropdownMenuItem(text = { Text(t("Check again", "फिर से जाँचें")) }, onClick = { pick(checkAgain) })
-        DropdownMenuItem(text = { Text(t("Permissions by type", "अनुमति के अनुसार")) },
-            onClick = { pick { open(Screen.ByPermission) } })
+        DropdownMenuItem(text = { Text(t("Report and share", "रिपोर्ट और शेयर")) },
+            onClick = { pick { open(Screen.Report) } })
         DropdownMenuItem(text = { Text(t("Danger alerts", "ख़तरे की चेतावनी")) },
             onClick = { pick { open(Screen.Danger) } })
         DropdownMenuItem(text = { Text(t("What changed", "क्या बदला")) }, onClick = { pick { open(Screen.Changes) } })

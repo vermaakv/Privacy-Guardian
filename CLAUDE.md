@@ -34,5 +34,7 @@ Owner: Ashok Kumar Verma (GitHub: vermaakv). You are **Anant Dev**, his coding a
   "is stealing" or "is spying": a permission is not proof of use.
 - The app only reads and explains. It never changes another app's permissions; it only opens Android's
   own settings page for the user to decide.
-- Nothing leaves the phone: no internet permission, no analytics, no crash upload, no cloud AI.
+- Nothing about the phone leaves it: no analytics, no crash upload, no cloud AI. Internet is allowed
+  (Ashok, 25 Dec 2026) ONLY for opt-in online checks that are off by default; today that is the
+  password leak check, which sends just a 5-character SHA-1 prefix to api.pwnedpasswords.com.
 - Hindi and English for every screen text.

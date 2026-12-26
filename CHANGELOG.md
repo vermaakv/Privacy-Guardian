@@ -1,5 +1,30 @@
 # Changelog
 
+## 1.2 + 1.3 (26 Dec 2026) — MobiArmour-level safety tools, built as one release
+- New: **Protect your accounts with 2-step verification**. Lists the social media and payment apps on
+  this phone (WhatsApp, Instagram, Facebook, Google/Gmail/YouTube, Telegram, X, Snapchat, LinkedIn,
+  Truecaller, PhonePe, Google Pay, Paytm, BHIM, Amazon, YONO SBI, HDFC). Tap one for the full steps in
+  Hindi and English, an "Open app" button and your own "I have done this" tick. "All apps" chip shows the rest.
+- New: **Secure your phone** checklist: screen lock, security update age (over 90 days = warning),
+  developer options, USB debugging, apps that can install other apps, Wi-Fi; each with an Open settings button.
+- New: **OTP safety** (apps that can read SMS or every notification, plus tips), **Wi-Fi safety**
+  (open / WEP warning, public Wi-Fi tips), and a "Never share OTP / PIN, call 1930" card.
+- New: **Link and QR check**: paste a link or scan a QR code (Google's scanner, no camera permission);
+  checked on the phone for fake-bank names, number addresses, look-alike letters, short links, .apk
+  files, risky endings and lure words. Online blacklist skipped: no free service works without a key.
+- New: **Leak check**: email opens haveibeenpwned.com; password check is online, OFF by default, and
+  sends only the first 5 characters of the SHA-1 code (k-anonymity), never the password.
+- New: **Permissions** tab on the bottom bar: each permission shows "allowed / ask"; tap for every app
+  that asks, with an Allowed / Not allowed switch that opens that app's Android page. Report moved to More, ☰ and ⋮.
+- New: six quick tiles below the score on Home. Fix: Home showed "0 / Low risk" while the first scan
+  was running; it now says "Checking your apps…".
+- Fix: About and onboarding texts no longer say "no internet"; About no longer promises the Permissions page.
+- Libraries: WorkManager 2.12.0, coroutines 1.11.0, AGP 9.5.3, Compose
+  plugin 2.5.0 (4 of the 5 Dependabot updates; Compose BOM 2026.12 held: it needs compileSdk 37.1), plus Google code scanner 16.1.0. Version 1.2.<build>.
+- Internet and network-state permissions added (internet only for the opt-in check); cleartext traffic off.
+- Tests: link check, password hash/reply parsing, 2-step guide list, security-update age, Wi-Fi type,
+  requested-vs-allowed permissions (57 JVM tests in total).
+
 ## 1.1 fixes, round 2 (13 Dec 2026)
 - Fix: apps that are turned off (Android "Disable", or Samsung "Deep sleeping" showing an Enable
   button, like Ashok's PhonePe) were scored as if they could use SMS. A turned-off app cannot run,

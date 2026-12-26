@@ -37,6 +37,19 @@ class Settings(context: Context) {
     var fixDone: Set<String>
         get() = prefs.getStringSet("fixDone", emptySet()).orEmpty()
         set(value) = prefs.edit().putStringSet("fixDone", value).apply()
+
+    /** Apps the user marked as "2-step verification done" (their own record; the app cannot see it). */
+    var twoStepDone: Set<String>
+        get() = prefs.getStringSet("twoStepDone", emptySet()).orEmpty()
+        set(value) = prefs.edit().putStringSet("twoStepDone", value).apply()
+
+    /**
+     * Online checks (password breach check). OFF by default (Ashok, 25 Dec 2026): until the user
+     * switches this on, the app sends nothing over the internet.
+     */
+    var onlineChecks: Boolean
+        get() = prefs.getBoolean("online", false)
+        set(value) = prefs.edit().putBoolean("online", value).apply()
 }
 
 /** Last-check snapshot and tracker-kit results, as small text files in the app's private folder. */

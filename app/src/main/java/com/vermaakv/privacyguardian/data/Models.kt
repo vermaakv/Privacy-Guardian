@@ -82,4 +82,8 @@ data class AppRecord(
     val requestedNames: Set<String> get() = permissions.map { it.name }.toSet()
 
     fun hasGranted(permission: String): Boolean = permission in grantedNames
+
+    /** Groups the app asks for in its manifest, allowed or not; used by the Permissions page. */
+    val requestedGroups: Set<PermGroup>
+        get() = permissions.mapNotNull { PermissionCatalog.find(it.name)?.group }.toSet()
 }

@@ -15,6 +15,9 @@ style:
     ignoreEnums: true
     # Drawing code (PDF page and share picture): the numbers are positions and sizes, not settings.
     excludes: ['**/test/**', '**/report/ReportMaker.kt', '**/ui/Charts.kt']
+  MaxLineLength:
+    # Guide and safety-page texts: each line is one English + one Hindi sentence; splitting them hurts reading.
+    excludes: ['**/data/TwoStepGuides.kt', '**/ui/ProtectScreens.kt', '**/ui/SafetyTools.kt']
   UnusedPrivateMember:
     ignoreAnnotated: ['Preview']
 complexity:

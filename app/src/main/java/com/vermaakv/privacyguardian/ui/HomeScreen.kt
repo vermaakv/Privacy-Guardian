@@ -39,6 +39,7 @@ fun HomeScreen(state: GuardState, open: (Screen) -> Unit, rescan: () -> Unit) {
         ScoreCard(state)
         if (state.scanning) LinearProgressIndicator(Modifier.fillMaxWidth())
         state.error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+        QuickTiles(open)
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Stat(t("Apps checked", "जाँचे गए ऐप"), apps.size.toString(), Modifier.weight(1f)) { open(Screen.Apps()) }
             Stat(t("High risk", "ज़्यादा जोखिम"), high.toString(), Modifier.weight(1f), Brand.HighRed) {
@@ -80,6 +81,32 @@ fun HomeScreen(state: GuardState, open: (Screen) -> Unit, rescan: () -> Unit) {
     }
 }
 
+/** Safety tools grid right below the score (Ashok 25 Dec): two per row, short labels. */
+@Composable
+private fun QuickTiles(open: (Screen) -> Unit) {
+    val tiles = listOf(
+        Triple("🛡", t("Secure phone", "फ़ोन सुरक्षा"), Screen.SecurePhone),
+        Triple("🔐", t("2-step for accounts", "अकाउंट 2-step"), Screen.TwoStep),
+        Triple("🔗", t("Link / QR check", "लिंक / QR जाँच"), Screen.LinkCheck()),
+        Triple("🔑", t("Leak check", "लीक जाँच"), Screen.Breach),
+        Triple("💬", t("OTP safety", "OTP सुरक्षा"), Screen.OtpSafety),
+        Triple("📶", t("Wi-Fi safety", "वाई-फ़ाई सुरक्षा"), Screen.Wifi),
+    )
+    tiles.chunked(2).forEach { row ->
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            row.forEach { (icon, label, screen) ->
+                Card(Modifier.weight(1f).clickable { open(screen) }) {
+                    Row(Modifier.fillMaxWidth().padding(12.dp), verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text(icon, style = MaterialTheme.typography.titleLarge)
+                        Text(label, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold)
+                    }
+                }
+            }
+        }
+    }
+}
+
 /** Shortcut tiles to every check, so a first-time user sees all features from Home. */
 @Composable
 private fun HomeTiles(open: (Screen) -> Unit) {
@@ -92,6 +119,10 @@ private fun HomeTiles(open: (Screen) -> Unit) {
         "कौन-से ऐप कैमरा, माइक, SMS… इस्तेमाल कर सकते हैं")) { open(Screen.ByPermission) }
     Tile(t("Allowed but not used", "अनुमति है पर इस्तेमाल नहीं"), t("Apps not opened for 30 days",
         "30 दिन से नहीं खोले गए ऐप")) { open(Screen.Unused) }
+    Tile(t("Protect your accounts with 2-step verification", "2-step वेरिफ़िकेशन से अपने अकाउंट सुरक्षित करें"),
+        t("WhatsApp, Instagram, PhonePe, GPay and more", "WhatsApp, Instagram, PhonePe, GPay और अन्य")) {
+        open(Screen.TwoStep)
+    }
     Tile(t("Report and share", "रिपोर्ट और शेयर"), t("PDF report and a picture for WhatsApp",
         "PDF रिपोर्ट और व्हाट्सऐप के लिए तस्वीर")) { open(Screen.Report) }
     Tile(t("Help and safety", "मदद और सुरक्षा"), t("Cyber fraud helpline 1930 and tips",
@@ -107,11 +138,22 @@ private fun ScoreCard(state: GuardState) {
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(16.dp),
         ) {
-            ScoreRing(score)
+            // While the first scan runs there is no score yet; showing "0 / Low risk" would mislead.
+            val waiting = state.scanning && state.apps.isEmpty()
+            if (waiting) {
+                androidx.compose.material3.CircularProgressIndicator(color = Color.White)
+            } else {
+                ScoreRing(score)
+            }
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text(t("Exposure score",
                     "एक्सपोज़र स्कोर"), color = Color.White, style = MaterialTheme.typography.titleMedium)
-                LevelChip(RiskEngine.level(score))
+                if (waiting) {
+                    Text(t("Checking your apps…", "आपके ऐप जाँच रहे हैं…"), color = Color.White,
+                        fontWeight = FontWeight.SemiBold)
+                } else {
+                    LevelChip(RiskEngine.level(score))
+                }
                 Text(
                     t("Higher means your apps can reach more of your personal data. Average of your " +
                         "${RiskEngine.PHONE_SCORE_TOP_APPS} most exposed apps.",

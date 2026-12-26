@@ -21,4 +21,11 @@ sealed interface Screen {
     data object Changes : Screen
     data object Help : Screen
     data object Settings : Screen
+    data object TwoStep : Screen
+    data class TwoStepGuide(val id: String) : Screen
+    data object SecurePhone : Screen
+    data object OtpSafety : Screen
+    data object Wifi : Screen
+    data class LinkCheck(val link: String = "") : Screen
+    data object Breach : Screen
 }
