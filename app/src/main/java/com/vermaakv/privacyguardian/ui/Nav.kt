@@ -28,4 +28,7 @@ sealed interface Screen {
     data object Wifi : Screen
     data class LinkCheck(val link: String = "") : Screen
     data object Breach : Screen
+    data object MessageCheck : Screen
+    data object PayeeCheck : Screen
+    data object Family : Screen
 }

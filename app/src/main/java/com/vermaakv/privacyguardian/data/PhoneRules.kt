@@ -42,3 +42,31 @@ object PhoneRules {
     private const val SECURITY_OPEN = 0
     private const val SECURITY_WEP = 1
 }
+
+/** The six phone checks shown on "Secure your phone" and counted in the Home "X of 6" ring. */
+enum class PhoneCheck { SCREEN_LOCK, SECURITY_UPDATE, DEVELOPER_OPTIONS, USB_DEBUGGING, APP_INSTALLERS, WIFI }
+
+/** Result of the six checks: which passed. [installerApps] = user apps allowed to install other apps. */
+data class PhoneSafety(val passed: Set<PhoneCheck>) {
+    val count: Int get() = passed.size
+    val total: Int get() = PhoneCheck.entries.size
+
+    fun ok(check: PhoneCheck): Boolean = check in passed
+
+    companion object {
+        /** User apps that are allowed right now to install other apps. */
+        fun installerApps(apps: List<AppRecord>): Int =
+            apps.count { !it.isSystem && it.special[SpecialAccess.INSTALL_APPS] == SpecialState.ON }
+
+        fun of(state: PhoneState, installerApps: Int): PhoneSafety = PhoneSafety(
+            buildSet {
+                if (state.screenLockOn) add(PhoneCheck.SCREEN_LOCK)
+                if (!PhoneRules.patchIsOld(state.patchAgeDays)) add(PhoneCheck.SECURITY_UPDATE)
+                if (!state.developerOptionsOn) add(PhoneCheck.DEVELOPER_OPTIONS)
+                if (!state.usbDebuggingOn) add(PhoneCheck.USB_DEBUGGING)
+                if (installerApps == 0) add(PhoneCheck.APP_INSTALLERS)
+                if (state.wifi != WifiSafety.OPEN && state.wifi != WifiSafety.WEAK) add(PhoneCheck.WIFI)
+            },
+        )
+    }
+}

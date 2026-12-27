@@ -69,6 +69,37 @@ fun ScoreRing(score: Int, size: Dp = 132.dp) {
     }
 }
 
+/** Round gauge for phone safety: [passed] of [total] checks; more is better. Null shows a dash while checking. */
+@Composable
+fun SafetyRing(passed: Int?, total: Int, size: Dp = 132.dp) {
+    val track = MaterialTheme.colorScheme.surfaceVariant
+    val share = (passed ?: 0).toFloat() / total.coerceAtLeast(1)
+    val colour = when {
+        passed == null -> track
+        passed == total -> Brand.LowGreen
+        share >= SAFETY_OK_SHARE -> Brand.Teal
+        else -> Brand.MediumAmber
+    }
+    Box(Modifier.size(size), contentAlignment = Alignment.Center) {
+        Canvas(Modifier.size(size)) {
+            val stroke = this.size.minDimension * 0.1f
+            val inset = stroke / 2
+            val arcSize = Size(this.size.width - stroke, this.size.height - stroke)
+            drawArc(track, 0f, FULL_CIRCLE, false, Offset(inset, inset), arcSize, style = Stroke(stroke))
+            drawArc(colour, RING_START, FULL_CIRCLE * share, false, Offset(inset, inset), arcSize,
+                style = Stroke(stroke, cap = StrokeCap.Round))
+        }
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            Text(passed?.toString() ?: "–", style = MaterialTheme.typography.headlineLarge,
+                fontWeight = FontWeight.Bold)
+            Text(t("of $total", "$total में से"), style = MaterialTheme.typography.labelMedium)
+        }
+    }
+}
+
+/** At least this share of checks passed shows teal; fewer shows amber. */
+private const val SAFETY_OK_SHARE = 0.66f
+
 /** Small coloured label: High risk / Medium risk / Low risk. */
 @Composable
 fun LevelChip(level: RiskLevel) {

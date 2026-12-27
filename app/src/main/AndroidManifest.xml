@@ -49,6 +49,19 @@
             android:name="com.google.mlkit.vision.DEPENDENCIES"
             android:value="barcode_ui" />
 
+        <!-- Home screen widget: shows the last results, opens the app on tap. Only the system may send it updates. -->
+        <receiver
+            android:name=".widget.GuardWidget"
+            android:exported="true"
+            android:permission="android.permission.BIND_APPWIDGET">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_info" />
+        </receiver>
+
         <!-- Shares the PDF report and the summary picture with WhatsApp or email, only when the user taps Share. -->
         <provider
             android:name="androidx.core.content.FileProvider"

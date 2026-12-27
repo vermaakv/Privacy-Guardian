@@ -17,7 +17,9 @@ style:
     excludes: ['**/test/**', '**/report/ReportMaker.kt', '**/ui/Charts.kt']
   MaxLineLength:
     # Guide and safety-page texts: each line is one English + one Hindi sentence; splitting them hurts reading.
-    excludes: ['**/data/TwoStepGuides.kt', '**/ui/ProtectScreens.kt', '**/ui/SafetyTools.kt']
+    excludes: ['**/data/TwoStepGuides.kt', '**/ui/ProtectScreens.kt', '**/ui/SafetyTools.kt', '**/ui/ScamTools.kt',
+      '**/data/MessageCheck.kt', '**/data/PayeeCheck.kt', '**/data/FamilySummary.kt', '**/data/SafetyTips.kt',
+      '**/test/**']
   UnusedPrivateMember:
     ignoreAnnotated: ['Preview']
 complexity:

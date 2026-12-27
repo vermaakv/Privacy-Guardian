@@ -50,6 +50,22 @@ class Settings(context: Context) {
     var onlineChecks: Boolean
         get() = prefs.getBoolean("online", false)
         set(value) = prefs.edit().putBoolean("online", value).apply()
+
+    /** Weekly safety tip notification (Ashok, 27 Dec 2026: on by default, can be switched off). */
+    var tipsOn: Boolean
+        get() = prefs.getBoolean("tips", true)
+        set(value) = prefs.edit().putBoolean("tips", value).apply()
+    var lastTipMs: Long
+        get() = prefs.getLong("lastTip", 0L)
+        set(value) = prefs.edit().putLong("lastTip", value).apply()
+
+    /** Last results, kept so the Home screen widget can show them without scanning again (-1 = not yet). */
+    var lastPhoneScore: Int
+        get() = prefs.getInt("lastScore", -1)
+        set(value) = prefs.edit().putInt("lastScore", value).apply()
+    var lastSafeCount: Int
+        get() = prefs.getInt("lastSafe", -1)
+        set(value) = prefs.edit().putInt("lastSafe", value).apply()
 }
 
 /** Last-check snapshot and tracker-kit results, as small text files in the app's private folder. */

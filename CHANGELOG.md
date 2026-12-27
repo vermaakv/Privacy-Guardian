@@ -1,5 +1,21 @@
 # Changelog
 
+## 1.4 (27 Dec 2026) — dark look, phone safety rating, scam checks
+- New look: dark theme everywhere (Ashok's choice), MobiArmour-style Home header with two rings:
+  Exposure score and **Phone safety "X of 6"** (same six checks as Secure your phone), and a big
+  **Secure your phone** button. Quick tiles are now 3 per row: 9 tools.
+- New: **Message scam check**. Paste an SMS or WhatsApp message; the phone looks for OTP / PIN asks,
+  KYC / account-block threats, power-cut threats, "digital arrest", prizes, parcels, job tasks, refunds,
+  screen-sharing apps and pressure words (English and Hindi), and checks every link in it. No SMS permission.
+- New: **UPI ID and number check**: unknown UPI handle, bait words (refund, helpline, KYC…), foreign
+  numbers, short codes, 140 series; buttons for Chakshu (Sanchar Saathi), 1930 and cybercrime.gov.in.
+- New: **Weekly safety tip** notification (Settings switch, on by default) and a "Tip of the week" card on Home.
+- New: **Home screen widget** with the last exposure score and phone safety count; tap opens the app.
+- New: **Family check**: share this phone's summary on WhatsApp, send the app link to a parent.
+- Fixes: links with Hindi letters in the site name (for example "पेटीएम.com") were "not a link"; they are
+  now checked and flagged as look-alike. Leak check reads the reply with a hard size limit.
+- Tests: 81 JVM tests (new: message check, UPI / number check, phone safety count, family summary, tips).
+
 ## 1.2 + 1.3 (26 Dec 2026) — MobiArmour-level safety tools, built as one release
 - New: **Protect your accounts with 2-step verification**. Lists the social media and payment apps on
   this phone (WhatsApp, Instagram, Facebook, Google/Gmail/YouTube, Telegram, X, Snapchat, LinkedIn,

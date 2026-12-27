@@ -3,6 +3,17 @@
 package com.vermaakv.privacyguardian.ui
 
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.sp
+import com.vermaakv.privacyguardian.data.PhoneCheck
+import com.vermaakv.privacyguardian.data.SafetyTips
+import java.time.LocalDate
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -36,10 +47,11 @@ fun HomeScreen(state: GuardState, open: (Screen) -> Unit, rescan: () -> Unit) {
         Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        ScoreCard(state)
+        HomeHeader(state, open)
         if (state.scanning) LinearProgressIndicator(Modifier.fillMaxWidth())
         state.error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
         QuickTiles(open)
+        TipCard()
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Stat(t("Apps checked", "जाँचे गए ऐप"), apps.size.toString(), Modifier.weight(1f)) { open(Screen.Apps()) }
             Stat(t("High risk", "ज़्यादा जोखिम"), high.toString(), Modifier.weight(1f), Brand.HighRed) {
@@ -81,29 +93,50 @@ fun HomeScreen(state: GuardState, open: (Screen) -> Unit, rescan: () -> Unit) {
     }
 }
 
-/** Safety tools grid right below the score (Ashok 25 Dec): two per row, short labels. */
+/** Safety tools grid right below the score (Ashok, 25 Dec; dark style 27 Dec): three per row, like MobiArmour. */
 @Composable
 private fun QuickTiles(open: (Screen) -> Unit) {
     val tiles = listOf(
-        Triple("🛡", t("Secure phone", "फ़ोन सुरक्षा"), Screen.SecurePhone),
-        Triple("🔐", t("2-step for accounts", "अकाउंट 2-step"), Screen.TwoStep),
-        Triple("🔗", t("Link / QR check", "लिंक / QR जाँच"), Screen.LinkCheck()),
-        Triple("🔑", t("Leak check", "लीक जाँच"), Screen.Breach),
-        Triple("💬", t("OTP safety", "OTP सुरक्षा"), Screen.OtpSafety),
-        Triple("📶", t("Wi-Fi safety", "वाई-फ़ाई सुरक्षा"), Screen.Wifi),
+        Triple("🔐", t("2-step\nfor accounts", "अकाउंट\n2-step"), Screen.TwoStep),
+        Triple("🔗", t("Link /\nQR check", "लिंक /\nQR जाँच"), Screen.LinkCheck()),
+        Triple("💬", t("Message\nscam check", "संदेश\nधोखा जाँच"), Screen.MessageCheck),
+        Triple("💳", t("UPI ID /\nnumber check", "UPI ID /\nनंबर जाँच"), Screen.PayeeCheck),
+        Triple("🔑", t("Data leak\ncheck", "डेटा लीक\nजाँच"), Screen.Breach),
+        Triple("🔢", t("OTP\nsafety", "OTP\nसुरक्षा"), Screen.OtpSafety),
+        Triple("📶", t("Wi-Fi\nsafety", "वाई-फ़ाई\nसुरक्षा"), Screen.Wifi),
+        Triple("🛂", t("App\npermissions", "ऐप\nअनुमतियाँ"), Screen.ByPermission),
+        Triple("👪", t("Family\ncheck", "परिवार की\nजाँच"), Screen.Family),
     )
-    tiles.chunked(2).forEach { row ->
+    Text(t("QUICK TILES", "त्वरित टाइल"), Modifier.fillMaxWidth(), textAlign = TextAlign.Center,
+        style = MaterialTheme.typography.titleMedium, letterSpacing = TILE_TITLE_SPACING)
+    tiles.chunked(TILES_PER_ROW).forEach { row ->
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             row.forEach { (icon, label, screen) ->
-                Card(Modifier.weight(1f).clickable { open(screen) }) {
-                    Row(Modifier.fillMaxWidth().padding(12.dp), verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text(icon, style = MaterialTheme.typography.titleLarge)
-                        Text(label, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold)
+                Card(
+                    Modifier.weight(1f).clickable { open(screen) },
+                    shape = RoundedCornerShape(24.dp),
+                    colors = CardDefaults.cardColors(containerColor = Brand.Card),
+                ) {
+                    Column(Modifier.fillMaxWidth().padding(vertical = 16.dp, horizontal = 6.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally) {
+                        Text(icon, style = MaterialTheme.typography.headlineMedium)
+                        Text(label, textAlign = TextAlign.Center, style = MaterialTheme.typography.labelLarge,
+                            fontWeight = FontWeight.SemiBold, color = Color.White)
                     }
                 }
             }
         }
+    }
+}
+
+private const val TILES_PER_ROW = 3
+private val TILE_TITLE_SPACING = 2.sp
+
+/** This week's anti-fraud tip; the same one the weekly notification sends. */
+@Composable
+private fun TipCard() {
+    InfoCard(t("Tip of the week", "इस हफ़्ते का सुझाव"), accent = Brand.Sky) {
+        Text(t(SafetyTips.forWeek(LocalDate.now())))
     }
 }
 
@@ -129,43 +162,63 @@ private fun HomeTiles(open: (Screen) -> Unit) {
         "साइबर धोखाधड़ी हेल्पलाइन 1930 और सुझाव")) { open(Screen.Help) }
 }
 
+/** Dark header like MobiArmour: exposure score and phone safety rings, then a big Secure your phone button. */
 @Composable
-private fun ScoreCard(state: GuardState) {
-    val score = state.phoneScore
-    Card(colors = CardDefaults.cardColors(containerColor = Brand.Navy)) {
-        Row(
-            Modifier.fillMaxWidth().padding(16.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(16.dp),
-        ) {
-            // While the first scan runs there is no score yet; showing "0 / Low risk" would mislead.
-            val waiting = state.scanning && state.apps.isEmpty()
-            if (waiting) {
-                androidx.compose.material3.CircularProgressIndicator(color = Color.White)
-            } else {
-                ScoreRing(score)
-            }
-            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text(t("Exposure score",
-                    "एक्सपोज़र स्कोर"), color = Color.White, style = MaterialTheme.typography.titleMedium)
+private fun HomeHeader(state: GuardState, open: (Screen) -> Unit) {
+    // While the first scan runs there is no score yet; showing "0 / Low risk" would mislead.
+    val waiting = state.scanning && state.apps.isEmpty()
+    Column(
+        Modifier.fillMaxWidth()
+            .background(HEADER_BRUSH, RoundedCornerShape(28.dp))
+            .padding(16.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
+            Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = RING_GAP) {
                 if (waiting) {
-                    Text(t("Checking your apps…", "आपके ऐप जाँच रहे हैं…"), color = Color.White,
-                        fontWeight = FontWeight.SemiBold)
+                    Box(Modifier.size(RING_SIZE), contentAlignment = Alignment.Center) {
+                        CircularProgressIndicator(color = Color.White)
+                    }
                 } else {
-                    LevelChip(RiskEngine.level(score))
+                    ScoreRing(state.phoneScore, RING_SIZE)
                 }
-                Text(
-                    t("Higher means your apps can reach more of your personal data. Average of your " +
-                        "${RiskEngine.PHONE_SCORE_TOP_APPS} most exposed apps.",
-                        "ज़्यादा स्कोर = आपके ऐप आपकी ज़्यादा निजी जानकारी तक पहुँच सकते हैं। आपके " +
-                            "${RiskEngine.PHONE_SCORE_TOP_APPS} सबसे ज़्यादा खुले ऐप का औसत।"),
-                    color = Color.White,
-                    style = MaterialTheme.typography.bodySmall,
-                )
+                Text(t("Exposure score", "एक्सपोज़र स्कोर"), color = Color.White, fontWeight = FontWeight.SemiBold)
+                if (waiting) {
+                    Text(t("Checking your apps…", "आपके ऐप जाँच रहे हैं…"), color = Color.White)
+                } else {
+                    LevelChip(RiskEngine.level(state.phoneScore))
+                }
             }
+            Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = RING_GAP) {
+                SafetyRing(state.phoneSafety?.count, state.phoneSafety?.total ?: PhoneCheck.entries.size, RING_SIZE)
+                Text(t("Phone safety", "फ़ोन सुरक्षा"), color = Color.White, fontWeight = FontWeight.SemiBold)
+                Muted(t("checks OK", "जाँच ठीक"))
+            }
+        }
+        Text(
+            t("Exposure: higher means apps can reach more of your data. Phone safety: more is better.",
+                "एक्सपोज़र: ज़्यादा = ऐप आपकी ज़्यादा जानकारी तक पहुँच सकते हैं। फ़ोन सुरक्षा: ज़्यादा = बेहतर।"),
+            color = Color.White, style = MaterialTheme.typography.bodySmall, textAlign = TextAlign.Center,
+        )
+        Row(
+            Modifier.fillMaxWidth()
+                .background(Brush.horizontalGradient(listOf(Brand.Sky, Brand.NavyLight)), RoundedCornerShape(50))
+                .clickable { open(Screen.SecurePhone) }
+                .padding(vertical = 16.dp, horizontal = 24.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(t("Secure your phone", "अपना फ़ोन सुरक्षित करें"), color = Color.White,
+                style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+            Text("🛡", style = MaterialTheme.typography.titleLarge)
         }
     }
 }
+
+private val RING_SIZE = 120.dp
+private val RING_GAP = Arrangement.spacedBy(6.dp)
+private val HEADER_BRUSH = Brush.verticalGradient(listOf(Brand.Indigo, Brand.Navy, Brand.Night))
 
 @Composable
 private fun Stat(label: String, value: String, modifier: Modifier, color: Color? = null, onClick: () -> Unit) {
