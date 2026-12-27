@@ -137,7 +137,7 @@ private fun MainShell(
                     },
                     actions = { TopMenu(::open, vm::refresh) },
                     colors = TopAppBarDefaults.topAppBarColors(
-                        containerColor = Brand.Navy,
+                        containerColor = Brand.Night,
                         titleContentColor = Color.White,
                         navigationIconContentColor = Color.White,
                         actionIconContentColor = Color.White,
@@ -184,6 +184,9 @@ private fun MainShell(
                     Screen.Wifi -> WifiScreen()
                     is Screen.LinkCheck -> LinkCheckScreen(s.link)
                     Screen.Breach -> BreachScreen(online) { online = it; settings.onlineChecks = it }
+                    Screen.MessageCheck -> MessageCheckScreen()
+                    Screen.PayeeCheck -> PayeeCheckScreen()
+                    Screen.Family -> FamilyScreen(state)
                     Screen.Settings -> SettingsScreen(
                         language, setLanguage, simple, setSimple,
                         alerts, { alerts = it; settings.alertsOn = it; GuardWorker.schedule(ctx, it) },
@@ -211,6 +214,9 @@ private fun SideMenu(go: (Screen) -> Unit) {
             "2-step वेरिफ़िकेशन से अपने अकाउंट सुरक्षित करें"),
         Screen.LinkCheck() to t("Link and QR check", "लिंक और QR जाँच"),
         Screen.Breach to t("Leak check", "लीक जाँच"),
+        Screen.MessageCheck to t("Message scam check", "संदेश धोखा जाँच"),
+        Screen.PayeeCheck to t("UPI ID and number check", "UPI ID और नंबर जाँच"),
+        Screen.Family to t("Family check", "परिवार की जाँच"),
         Screen.OtpSafety to t("OTP safety", "OTP सुरक्षा"),
         Screen.Wifi to t("Wi-Fi safety", "वाई-फ़ाई सुरक्षा"),
         Screen.Danger to t("Danger alerts", "ख़तरे की चेतावनी"),

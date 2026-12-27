@@ -1,4 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Privacy Guardian</string>
+    <string name="widget_description">Exposure score and phone safety / एक्सपोज़र स्कोर और फ़ोन सुरक्षा</string>
 </resources>

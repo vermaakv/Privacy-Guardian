@@ -4,6 +4,10 @@ import android.app.Application
 import android.util.Log
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import com.vermaakv.privacyguardian.data.PhoneChecks
+import com.vermaakv.privacyguardian.data.PhoneSafety
+import com.vermaakv.privacyguardian.data.PhoneState
+import com.vermaakv.privacyguardian.widget.GuardWidget
 import com.vermaakv.privacyguardian.data.AppRecord
 import com.vermaakv.privacyguardian.data.AppScanner
 import com.vermaakv.privacyguardian.data.Changes
@@ -44,6 +48,9 @@ data class GuardState(
     val usageAllowed: Boolean = false,
     val unusedPackages: Set<String> = emptySet(),
     val error: String? = null,
+    /** The six phone checks; null until the first check finishes. */
+    val phoneSafety: PhoneSafety? = null,
+    val phone: PhoneState? = null,
 ) {
     /** Apps the user installed (system apps are hidden unless the user asks for them). */
     val userApps: List<AppView> get() = apps.filter { !it.record.isSystem }
@@ -97,13 +104,22 @@ class GuardViewModel(app: Application) : AndroidViewModel(app) {
             AppView(rec, findings, score, RiskEngine.level(score), cached, lastUsed[rec.packageName])
         }.sortedByDescending { it.score }
         val unused = UsageRules.unusedButAllowed(result.apps, lastUsed, now).map { it.packageName }.toSet()
+        val phone = PhoneChecks.read(ctx)
+        val safety = PhoneSafety.of(phone, PhoneSafety.installerApps(result.apps))
         _state.update {
             it.copy(
                 apps = views, unreadable = result.unreadable, changes = changes,
-                usageAllowed = UsageReader.isAllowed(ctx), unusedPackages = unused,
+                usageAllowed = UsageReader.isAllowed(ctx), unusedPackages = unused, phone = phone, phoneSafety = safety,
             )
         }
+        saveForWidget(ctx, views, safety)
         return views
+    }
+
+    private fun saveForWidget(ctx: Application, views: List<AppView>, safety: PhoneSafety) {
+        settings.lastPhoneScore = RiskEngine.phoneScore(views.filter { !it.record.isSystem }.map { it.score })
+        settings.lastSafeCount = safety.count
+        GuardWidget.refresh(ctx)
     }
 
     /** Checks app code for tracking kits, one app at a time, reusing results for apps that did not change. */
