@@ -4,6 +4,9 @@ package com.vermaakv.privacyguardian.ui
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
@@ -228,10 +231,13 @@ private fun SideMenu(go: (Screen) -> Unit) {
         Screen.Help to t("Help and safety", "मदद और सुरक्षा"),
         Screen.Settings to t("Settings", "सेटिंग्स"),
     )
+    // The menu has more items than fit on a phone screen, so it must scroll (Ashok, 27 Dec).
     ModalDrawerSheet {
-        Text("Privacy Guardian", Modifier.padding(SIDE_MENU_PAD), style = MaterialTheme.typography.titleLarge)
-        pages.forEach { (screen, label) ->
-            NavigationDrawerItem(label = { Text(label) }, selected = false, onClick = { go(screen) })
+        Column(Modifier.verticalScroll(rememberScrollState())) {
+            Text("Privacy Guardian", Modifier.padding(SIDE_MENU_PAD), style = MaterialTheme.typography.titleLarge)
+            pages.forEach { (screen, label) ->
+                NavigationDrawerItem(label = { Text(label) }, selected = false, onClick = { go(screen) })
+            }
         }
     }
 }
