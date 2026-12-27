@@ -31,6 +31,19 @@ object BreachClient {
         }
     }
 
+    /** Reads at most one character past the limit, so a broken or hostile reply cannot fill memory. */
+    private fun readLimited(reader: java.io.Reader): String {
+        val buf = CharArray(MAX_REPLY_CHARS + 1)
+        val reply = StringBuilder()
+        var n = 0
+        while (n >= 0 && reply.length <= MAX_REPLY_CHARS) {
+            n = reader.read(buf, 0, buf.size - reply.length)
+            if (n > 0) reply.append(buf, 0, n)
+        }
+        if (reply.length > MAX_REPLY_CHARS) throw IOException("reply too long")
+        return reply.toString()
+    }
+
     private fun fetchRange(prefix: String): String {
         val conn = URL(PwnedPasswords.RANGE_URL + prefix).openConnection() as HttpsURLConnection
         try {
@@ -41,9 +54,7 @@ object BreachClient {
             conn.setRequestProperty("Add-Padding", "true")
             conn.setRequestProperty("User-Agent", "PrivacyGuardian-Android")
             if (conn.responseCode != HttpURLConnection.HTTP_OK) throw IOException("HTTP ${conn.responseCode}")
-            val reply = conn.inputStream.bufferedReader().use { it.readText() }
-            if (reply.length > MAX_REPLY_CHARS) throw IOException("reply too long")
-            return reply
+            return conn.inputStream.bufferedReader().use { readLimited(it) }
         } finally {
             conn.disconnect()
         }

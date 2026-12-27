@@ -18,7 +18,11 @@ import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import com.vermaakv.privacyguardian.MainActivity
 import com.vermaakv.privacyguardian.R
+import com.vermaakv.privacyguardian.data.AppRecord
 import com.vermaakv.privacyguardian.data.AppScanner
+import com.vermaakv.privacyguardian.data.PhoneChecks
+import com.vermaakv.privacyguardian.data.PhoneSafety
+import com.vermaakv.privacyguardian.data.SafetyTips
 import com.vermaakv.privacyguardian.data.RiskEngine
 import com.vermaakv.privacyguardian.data.RiskLevel
 import com.vermaakv.privacyguardian.data.ScanStore
@@ -26,6 +30,8 @@ import com.vermaakv.privacyguardian.data.Settings
 import com.vermaakv.privacyguardian.data.Snapshot
 import com.vermaakv.privacyguardian.data.Tx
 import com.vermaakv.privacyguardian.ui.Lang
+import com.vermaakv.privacyguardian.widget.GuardWidget
+import java.time.LocalDate
 import java.util.concurrent.TimeUnit
 
 /**
@@ -67,12 +73,29 @@ class GuardWorker(context: Context, params: WorkerParameters) : CoroutineWorker(
             notify(ctx, added.packageName.hashCode() + 1, title, what)
         }
         weeklySummary(ctx, settings, result.apps, hindi)
+        weeklyTip(ctx, settings, hindi)
+        saveForWidget(ctx, settings, result.apps)
+    }
+
+    /** One safety tip a week (Ashok, 27 Dec 2026), separate from the summary so it can be switched off alone. */
+    private fun weeklyTip(ctx: Context, settings: Settings, hindi: Boolean) {
+        val now = System.currentTimeMillis()
+        if (!settings.tipsOn || now - settings.lastTipMs < WEEK_MS) return
+        val tip = SafetyTips.forWeek(LocalDate.now()).get(hindi)
+        notify(ctx, TIP_ID, Tx("Safety tip of the week", "इस हफ़्ते का सुरक्षा सुझाव").get(hindi), tip)
+        settings.lastTipMs = now
+    }
+
+    private fun saveForWidget(ctx: Context, settings: Settings, apps: List<AppRecord>) {
+        settings.lastPhoneScore = RiskEngine.phoneScore(apps.filter { !it.isSystem }.map { RiskEngine.score(it) })
+        settings.lastSafeCount = PhoneSafety.of(PhoneChecks.read(ctx), PhoneSafety.installerApps(apps)).count
+        GuardWidget.refresh(ctx)
     }
 
     private fun weeklySummary(
         ctx: Context,
         settings: Settings,
-        apps: List<com.vermaakv.privacyguardian.data.AppRecord>,
+        apps: List<AppRecord>,
         hindi: Boolean,
     ) {
         val now = System.currentTimeMillis()
@@ -93,6 +116,7 @@ class GuardWorker(context: Context, params: WorkerParameters) : CoroutineWorker(
         private const val CHANNEL = "alerts"
         private const val WORK_NAME = "guard-check"
         private const val WEEKLY_ID = 7
+        private const val TIP_ID = 8
         private const val EVERY_HOURS = 6L
         private const val WEEK_MS = 7L * 24 * 60 * 60 * 1000
 

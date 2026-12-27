@@ -19,6 +19,10 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -142,6 +146,12 @@ fun SettingsScreen(
         SettingSwitch(t("Weekly summary", "साप्ताहिक सारांश"), t("One notification a week with your score",
             "हफ़्ते में एक बार आपका स्कोर"),
             weekly, setWeekly)
+        val prefs = remember { com.vermaakv.privacyguardian.data.Settings(ctx) }
+        var tips by remember { mutableStateOf(prefs.tipsOn) }
+        SettingSwitch(t("Weekly safety tip", "साप्ताहिक सुरक्षा सुझाव"),
+            t("One short anti-fraud tip a week (needs Alerts on)",
+            "हफ़्ते में एक छोटा धोखाधड़ी-बचाव सुझाव (चेतावनियाँ चालू होनी चाहिए)"),
+            tips) { tips = it; prefs.tipsOn = it }
         SettingSwitch(t("Show system apps", "सिस्टम ऐप दिखाएँ"), t("Apps that came with the phone",
             "फ़ोन के साथ आए ऐप"),
             showSystem, setShowSystem)
@@ -186,6 +196,9 @@ fun MoreScreen(open: (Screen) -> Unit) {
                 "2-step वेरिफ़िकेशन से अपने अकाउंट सुरक्षित करें"),
             Screen.LinkCheck() to t("Link and QR check", "लिंक और QR जाँच"),
             Screen.Breach to t("Leak check (email, password)", "लीक जाँच (ईमेल, पासवर्ड)"),
+            Screen.MessageCheck to t("Message scam check", "संदेश धोखा जाँच"),
+            Screen.PayeeCheck to t("UPI ID and number check", "UPI ID और नंबर जाँच"),
+            Screen.Family to t("Family check", "परिवार की जाँच"),
             Screen.OtpSafety to t("OTP safety", "OTP सुरक्षा"),
             Screen.Wifi to t("Wi-Fi safety", "वाई-फ़ाई सुरक्षा"),
             Screen.Danger to t("Danger alerts", "ख़तरे की चेतावनी"),

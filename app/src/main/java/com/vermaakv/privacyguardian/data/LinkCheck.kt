@@ -1,5 +1,6 @@
 package com.vermaakv.privacyguardian.data
 
+import java.net.IDN
 import java.net.URI
 import java.net.URISyntaxException
 import java.util.Locale
@@ -69,14 +70,34 @@ object LinkCheck {
     }
 
     private fun parse(text: String): URI? {
-        if (text.isEmpty() || text.any { it.isWhitespace() }) return null
-        val withScheme = if ("://" in text) text else "https://$text"
+        val withScheme = if (text.isEmpty() || text.any { it.isWhitespace() }) {
+            null
+        } else {
+            asciiHost(if ("://" in text) text else "https://$text")
+        }
         return try {
-            URI(withScheme)
+            withScheme?.let { URI(it) }
         } catch (_: URISyntaxException) {
             null
         }
     }
+
+    /**
+     * Hindi or other non-English letters in a site name (for example "पेटीएम.com") make Java's URI drop the
+     * host. Turning them into the xn-- form keeps the check working and lets the look-alike rule see them.
+     */
+    private fun asciiHost(link: String): String? {
+        val host = link.substringAfter("://").substringBefore('/').substringBefore('?').substringBefore('#')
+            .substringAfterLast('@').substringBefore(':')
+        if (host.all { it.code < ASCII_LIMIT }) return link
+        return try {
+            link.replaceFirst(host, IDN.toASCII(host))
+        } catch (_: IllegalArgumentException) {
+            null
+        }
+    }
+
+    private const val ASCII_LIMIT = 128
 
     private fun hostSigns(host: String): List<LinkSign> {
         val out = mutableListOf<LinkSign>()

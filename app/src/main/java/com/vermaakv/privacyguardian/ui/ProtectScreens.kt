@@ -34,7 +34,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.vermaakv.privacyguardian.data.GuideKind
 import com.vermaakv.privacyguardian.data.PermGroup
+import com.vermaakv.privacyguardian.data.PhoneCheck
 import com.vermaakv.privacyguardian.data.PhoneChecks
+import com.vermaakv.privacyguardian.data.PhoneSafety
 import com.vermaakv.privacyguardian.data.PhoneRules
 import com.vermaakv.privacyguardian.data.RiskEngine
 import com.vermaakv.privacyguardian.data.SpecialAccess
@@ -153,33 +155,35 @@ fun SecurePhoneScreen(state: GuardState, open: (Screen) -> Unit) {
     val ctx = LocalContext.current
     val resume by ResumeSignal.count
     val phone = remember(resume) { PhoneChecks.read(ctx) }
-    val installers = state.userApps.count { it.record.special[SpecialAccess.INSTALL_APPS] == SpecialState.ON }
+    val installers = PhoneSafety.installerApps(state.apps.map { it.record })
+    // Same rules as the Home "X of 6" ring, so both always agree.
+    val safety = PhoneSafety.of(phone, installers)
     val items = listOf(
-        PhoneItem(phone.screenLockOn, t("Screen lock", "स्क्रीन लॉक"),
+        PhoneItem(safety.ok(PhoneCheck.SCREEN_LOCK), t("Screen lock", "स्क्रीन लॉक"),
             if (phone.screenLockOn) t("On. Good.", "चालू है। बढ़िया।")
             else t("Off: anyone who picks up the phone can open your apps. Set a PIN or fingerprint.",
                 "बंद: फ़ोन उठाने वाला कोई भी आपके ऐप खोल सकता है। PIN या फ़िंगरप्रिंट लगाएँ।"),
             Settings.ACTION_SECURITY_SETTINGS),
-        PhoneItem(!PhoneRules.patchIsOld(phone.patchAgeDays), t("Security update", "सुरक्षा अपडेट"),
+        PhoneItem(safety.ok(PhoneCheck.SECURITY_UPDATE), t("Security update", "सुरक्षा अपडेट"),
             t("Last security update: ", "आख़िरी सुरक्षा अपडेट: ") + phone.securityPatch.ifEmpty { "?" } +
                 if (PhoneRules.patchIsOld(phone.patchAgeDays)) t(". Older than 3 months: check for an update.",
                     "। 3 महीने से पुराना: अपडेट जाँचें।") else "",
             Settings.ACTION_DEVICE_INFO_SETTINGS),
-        PhoneItem(!phone.developerOptionsOn, t("Developer options", "डेवलपर विकल्प"),
+        PhoneItem(safety.ok(PhoneCheck.DEVELOPER_OPTIONS), t("Developer options", "डेवलपर विकल्प"),
             if (phone.developerOptionsOn) t("On. Turn off unless you really use them.", "चालू है। ज़रूरत न हो तो बंद करें।")
             else t("Off. Good.", "बंद है। बढ़िया।"),
             Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS),
-        PhoneItem(!phone.usbDebuggingOn, t("USB debugging", "USB डिबगिंग"),
+        PhoneItem(safety.ok(PhoneCheck.USB_DEBUGGING), t("USB debugging", "USB डिबगिंग"),
             if (phone.usbDebuggingOn) t("On: a computer can install apps and read data. Turn it off.",
                 "चालू: कंप्यूटर ऐप इंस्टॉल कर सकता है और डेटा पढ़ सकता है। बंद करें।")
             else t("Off. Good.", "बंद है। बढ़िया।"),
             Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS),
-        PhoneItem(installers == 0, t("Apps that can install other apps", "दूसरे ऐप इंस्टॉल कर सकने वाले ऐप"),
+        PhoneItem(safety.ok(PhoneCheck.APP_INSTALLERS), t("Apps that can install other apps", "दूसरे ऐप इंस्टॉल कर सकने वाले ऐप"),
             if (installers == 0) t("None. Good.", "कोई नहीं। बढ़िया।")
             else appCount(installers) + t(" allowed. Keep only your browser or file manager.",
                 " को अनुमति है। केवल ब्राउज़र या फ़ाइल मैनेजर रखें।"),
             Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES),
-        PhoneItem(phone.wifi != WifiSafety.OPEN && phone.wifi != WifiSafety.WEAK, t("Wi-Fi", "वाई-फ़ाई"),
+        PhoneItem(safety.ok(PhoneCheck.WIFI), t("Wi-Fi", "वाई-फ़ाई"),
             wifiLine(phone.wifi), null),
     )
     Column(pagePadding.verticalScroll(rememberScrollState()), verticalArrangement = pageGap) {
