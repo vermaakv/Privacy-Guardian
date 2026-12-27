@@ -1,5 +1,8 @@
 # Changelog
 
+## 1.4.1 (27 Dec 2026)
+- Fix: the ☰ side menu now scrolls, so the last items (Danger alerts, Settings and others) can be reached.
+
 ## 1.4 (27 Dec 2026) — dark look, phone safety rating, scam checks
 - New look: dark theme everywhere (Ashok's choice), MobiArmour-style Home header with two rings:
   Exposure score and **Phone safety "X of 6"** (same six checks as Secure your phone), and a big
