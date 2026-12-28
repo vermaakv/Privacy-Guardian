@@ -101,7 +101,7 @@ dependencies {
     implementation("androidx.compose.material3:material3")
     // Only the small core icon set: the extended set is about 25 MB without code shrinking.
     implementation("androidx.compose.material:material-icons-core")
-    implementation("androidx.core:core-ktx:1.19.1")
+    implementation("androidx.core:core-ktx:1.20.0")
     implementation("androidx.activity:activity-compose:1.9.3")
     implementation("androidx.lifecycle:lifecycle-runtime-ktx:2.8.7")
     implementation("androidx.lifecycle:lifecycle-viewmodel-compose:2.8.7")
